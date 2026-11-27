@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Snap Vanish</title>
+<style>
+  body { font: 14px/1.5 system-ui, sans-serif; margin: 16px; color: #1f1f1f; }
+  h1 { font-size: 18px; margin: 0 0 8px; }
+  #status { color: #555; }
+</style>
+</head>
+<body>
+  <h1>Snap Vanish</h1>
+  <p id="status" role="status">Connecting to Meet…</p>
+  <p>The vanish effect itself runs in the Snap Vanish browser extension. Snap your fingers, or press <b>Alt+Shift+S</b>.</p>
+
+  <script src="https://www.gstatic.com/meetjs/addons/1.1.0/meet.addons.js"></script>
+  <script>
+    const CLOUD_PROJECT_NUMBER = 'PASTE_YOUR_PROJECT_NUMBER'; // Google Cloud console > project dashboard
+    (async () => {
+      const status = document.getElementById('status');
+      try {
+        const session = await window.meet.addon.createAddonSession({ cloudProjectNumber: CLOUD_PROJECT_NUMBER });
+        const sidePanel = await session.createSidePanelClient();
+        const info = await sidePanel.getMeetingInfo();
+        status.textContent = 'Connected to meeting ' + (info.meetingCode || info.meetingId || '');
+      } catch (err) {
+        status.textContent = 'Could not connect to Meet: ' + err.message;
+      }
+    })();
+  </script>
+</body>
+</html>

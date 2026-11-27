@@ -1,0 +1,10 @@
+{
+  "name": "snap-vanish",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Snap your fingers on a video call, turn to dust, and leave an empty room behind.",
+  "license": "MIT",
+  "scripts": {
+    "test": "node tests/detector.test.js && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/fill-geometry.test.mjs"
+  }
+}

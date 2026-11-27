@@ -1,0 +1,11 @@
+# Build output: the extension zip goes in a GitHub Release, not the repo
+*.zip
+
+# OS / editor clutter
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+.claude/
+node_modules/

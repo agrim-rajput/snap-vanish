@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Snap Vanish</title>
+<style>
+  body { font: 13px/1.4 system-ui, sans-serif; width: 260px; margin: 0; padding: 14px; color: #1d1d1f; }
+  header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  h1 { font-size: 15px; margin: 0; }
+  .switch { display: flex; align-items: center; gap: 6px; margin: 0; font-weight: 600; }
+  label { display: flex; justify-content: space-between; margin: 12px 0 4px; }
+  input[type=range], select { width: 100%; }
+  button { width: 100%; padding: 9px; border: 0; border-radius: 8px; background: #4b2fbf; color: #fff; font: 600 13px system-ui; cursor: pointer; }
+  button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid #4b2fbf; outline-offset: 2px; }
+  #msg { color: #b00020; font-size: 12px; min-height: 1em; margin-top: 6px; }
+  .hint { color: #555; font-size: 11.5px; margin: 12px 0 0; }
+</style>
+</head>
+<body>
+  <header>
+    <h1>Snap Vanish</h1>
+    <label class="switch"><input type="checkbox" id="enabled"> On</label>
+  </header>
+  <button id="snap">Snap now</button>
+  <div id="msg" role="status"></div>
+
+  <label for="sensitivity">Snap sensitivity <output id="sensitivityOut"></output></label>
+  <input type="range" id="sensitivity" min="1" max="10" step="1">
+
+  <label for="duration">Dust duration <span><output id="durationOut"></output> s</span></label>
+  <input type="range" id="duration" min="1" max="6" step="0.5">
+
+  <label for="direction">Dust direction</label>
+  <select id="direction">
+    <option value="right">Right →</option>
+    <option value="left">← Left</option>
+    <option value="up">↑ Up</option>
+    <option value="down">↓ Down</option>
+  </select>
+
+  <p class="hint">Shortcut: <b id="key">Alt+Shift+S</b> (change at chrome://extensions/shortcuts).<br>
+  Tip: step out of frame for 2 seconds once so it learns the empty room behind you.</p>
+  <script src="popup.js"></script>
+</body>
+</html>

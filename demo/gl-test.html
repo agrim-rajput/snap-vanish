@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Compositor test</title>
+<body style="background:#111;color:#eee;font:14px system-ui;padding:16px">
+<h3>Compositor self-test (synthetic room)</h3>
+<p>Left: live input (person + shadow, exposure drops 20% after the snap). Right: what the meeting would receive.</p>
+<canvas id="live" width="640" height="360"></canvas>
+<canvas id="outView" width="640" height="360"></canvas>
+<pre id="log"></pre>
+<script src="../extension/compositor.js"></script>
+<script>
+const W = 640, H = 360, MW = 512, MH = 288;
+const live = document.getElementById('live'), lx = live.getContext('2d', { willReadFrequently: true });
+const glCanvas = document.createElement('canvas');
+const comp = new SnapVanishCompositor(glCanvas);
+comp.resize(W, H, MW, MH);
+
+// Room: wall gradient, shelf stripes, a picture frame; per-frame sensor noise.
+const room = new ImageData(W, H);
+for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+  const i = (y * W + x) * 4;
+  let r = 150 + 40 * x / W, g = 140 + 30 * y / H, b = 120;
+  if (y > 220 && y < 240) { r = 90; g = 60; b = 40; }                   // shelf
+  if (((x >> 4) & 1) && y > 240 && y < 300) { r *= 0.7; g *= 0.7; b *= 0.8; } // books
+  if (x > 280 && x < 360 && y > 60 && y < 140) { r = 60; g = 90; b = 140; } // picture
+  room.data[i] = r; room.data[i + 1] = g; room.data[i + 2] = b; room.data[i + 3] = 255;
+}
+const person = (x, y, cx) => ((x - cx) / 70) ** 2 + ((y - 230) / 150) ** 2 < 1;
+const inShadow = (x, y, cx) => x > cx + 70 && x < cx + 120 && y > 120 && y < 330;
+
+const hand = (x, y, cx) => ((x - cx - 95) / 22) ** 2 + ((y - 170) / 30) ** 2 < 1; // a hand the mask hasn't caught yet
+function frame(cx, gain, lagHand = false) {
+  const img = new ImageData(W, H);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const i = (y * W + x) * 4, n = (Math.random() - 0.5) * 10;
+    let k = gain * (inShadow(x, y, cx) ? 0.6 : 1);
+    if (person(x, y, cx) || (lagHand && hand(x, y, cx))) { img.data[i] = 200 + n; img.data[i + 1] = 150 + n; img.data[i + 2] = 130 + n; }
+    else for (let c = 0; c < 3; c++) img.data[i + c] = room.data[i + c] * k + n;
+    img.data[i + 3] = 255;
+  }
+  lx.putImageData(img, 0, 0);
+  const m = new Uint8ClampedArray(MW * MH);
+  for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) m[y * MW + x] = person(x * W / MW, y * H / MH, cx) ? 255 : 0;
+  comp.setMask(MW, MH, m);
+}
+
+function stats(cx, gain) {
+  const o = document.getElementById('outView').getContext('2d', { willReadFrequently: true });
+  o.drawImage(glCanvas, 0, 0);
+  const d = o.getImageData(0, 0, W, H).data;
+  const acc = { person: [0, 0], shadow: [0, 0], outside: [0, 0], hand: [0, 0] };
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const i = (y * W + x) * 4;
+    const err = (Math.abs(d[i] - room.data[i] * gain) + Math.abs(d[i + 1] - room.data[i + 1] * gain) + Math.abs(d[i + 2] - room.data[i + 2] * gain)) / 3;
+    const k = person(x, y, cx) ? 'person' : window.__lag && hand(x, y, cx) ? 'hand' : inShadow(x, y, cx) ? 'shadow' : 'outside';
+    acc[k][0] += err; acc[k][1]++;
+  }
+  return Object.fromEntries(Object.entries(acc).map(([k, [s, n]]) => [k, +(s / n).toFixed(2)]));
+}
+
+window.runTest = (leanOut = true) => {
+  const log = [];
+  comp.resize(W, H, MW, MH);
+  // 0) Optional onboarding: you lean out of frame for 1 s (your shadow leaves with you).
+  if (leanOut) for (let f = 0; f < 30; f++) { frame(-500, 1); comp.render(live, { learn: true, vanished: false }); }
+  // 1) Learn: person sweeps left to right, so every bit of wall is seen at least once.
+  for (let f = 0; f < 80; f++) { const cx = 150 + f * 4.5; frame(cx, 1); comp.render(live, { learn: true, vanished: false }); }
+  for (let f = 0; f < 30; f++) { frame(320, 1); comp.render(live, { learn: true, vanished: false }); }
+  const cover = comp.readPlate(64, 36); let seen = 0; for (let i = 3; i < cover.length; i += 4) seen += cover[i] > 0;
+  log.push('room learned: ' + Math.round(100 * seen / (64 * 36)) + '%');
+  // 2) Snap. Person still sits there; exposure drops 20%.
+  comp.snapshot();
+  for (let f = 0; f < 30; f++) { frame(320, 0.8, window.__lag && f > 20); comp.render(live, { learn: true, vanished: true }); }
+  const s = stats(320, 0.8);
+  log.push('vanished, mean abs error vs. true room x0.8 (0-255): ' + JSON.stringify(s));
+  document.getElementById('log').textContent = log.join('\n');
+  return { learned: seen / (64 * 36), ...s };
+};
+</script>
+</body>
+</html>

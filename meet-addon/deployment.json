@@ -1,0 +1,15 @@
+{
+  "addOns": {
+    "common": {
+      "name": "Snap Vanish",
+      "logoUrl": "https://YOUR-GITHUB-USERNAME.github.io/snap-vanish/meet-addon/logo.png"
+    },
+    "meet": {
+      "web": {
+        "sidePanelUrl": "https://YOUR-GITHUB-USERNAME.github.io/snap-vanish/meet-addon/sidepanel.html",
+        "addOnOrigins": ["https://YOUR-GITHUB-USERNAME.github.io"],
+        "darkModeLogoUrl": "https://YOUR-GITHUB-USERNAME.github.io/snap-vanish/meet-addon/logo.png"
+      }
+    }
+  }
+}

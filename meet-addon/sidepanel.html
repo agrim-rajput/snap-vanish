@@ -2,30 +2,84 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Snap Vanish</title>
 <style>
-  body { font: 14px/1.5 system-ui, sans-serif; margin: 16px; color: #1f1f1f; }
-  h1 { font-size: 18px; margin: 0 0 8px; }
-  #status { color: #555; }
+  :root {
+    color-scheme: light dark;
+    --bg: #f2f2f7; --card: #fff; --text: #1c1c1e; --muted: #6e6e73; --sep: rgba(60, 60, 67, 0.18);
+    --accent: #5e5ce6; --ok: #34c759; --wait: #ff9f0a; --bad: #ff3b30;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #000; --card: #1c1c1e; --text: #f2f2f7; --muted: #98989d; --sep: rgba(84, 84, 88, 0.6); --accent: #6e6cff; --ok: #30d158; --wait: #ff9f0a; --bad: #ff453a; }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 20px 16px 24px; background: var(--bg); color: var(--text);
+    font: 14px/1.43 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .hero { text-align: center; padding: 8px 8px 20px; }
+  .icon { width: 64px; height: 64px; margin: 0 auto 12px; border-radius: 15px; display: grid; place-items: center; font-size: 34px; background: linear-gradient(145deg, #7d7aff, #5e5ce6 55%, #3a38b8); box-shadow: 0 2px 4px rgba(0,0,0,.18), 0 10px 24px rgba(94,92,230,.35), inset 0 1px 0 rgba(255,255,255,.35); }
+  h1 { font-size: 24px; line-height: 1.1; letter-spacing: -0.025em; font-weight: 700; margin: 0 0 4px; }
+  .tagline { color: var(--muted); margin: 0; }
+
+  .pill { display: inline-flex; align-items: center; gap: 7px; margin-top: 14px; padding: 6px 12px 6px 10px; border-radius: 999px; background: var(--card); font-size: 12.5px; font-weight: 500; box-shadow: 0 1px 2px rgba(0,0,0,.06); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--wait); box-shadow: 0 0 0 3px color-mix(in srgb, var(--wait) 22%, transparent); }
+  .pill[data-state="ok"] .dot { background: var(--ok); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ok) 22%, transparent); }
+  .pill[data-state="bad"] .dot { background: var(--bad); box-shadow: 0 0 0 3px color-mix(in srgb, var(--bad) 22%, transparent); }
+
+  .label { margin: 22px 16px 7px; color: var(--muted); font-size: 12px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.02em; }
+  .group { background: var(--card); border-radius: 12px; overflow: hidden; }
+  .row { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; position: relative; }
+  .row + .row::before { content: ""; position: absolute; top: 0; left: 52px; right: 0; height: 0.5px; background: var(--sep); }
+  .badge { flex: none; width: 26px; height: 26px; border-radius: 7px; display: grid; place-items: center; font-size: 13px; font-weight: 700; color: #fff; background: var(--accent); }
+  .badge.green { background: var(--ok); } .badge.orange { background: var(--wait); } .badge.gray { background: #8e8e93; }
+  .row b { display: block; font-weight: 600; letter-spacing: -0.01em; }
+  .row span { color: var(--muted); font-size: 13px; }
+  kbd { font: inherit; font-weight: 600; font-size: 12px; color: var(--text); padding: 1px 6px; border-radius: 5px; background: var(--bg); box-shadow: inset 0 -1px 0 var(--sep); }
+
+  .foot { margin: 18px 16px 0; color: var(--muted); font-size: 12px; line-height: 1.45; text-align: center; }
 </style>
 </head>
 <body>
-  <h1>Snap Vanish</h1>
-  <p id="status" role="status">Connecting to Meet…</p>
-  <p>The vanish effect itself runs in the Snap Vanish browser extension. Snap your fingers, or press <b>Alt+Shift+S</b>.</p>
+  <section class="hero">
+    <div class="icon" aria-hidden="true">🫰</div>
+    <h1>Snap Vanish</h1>
+    <p class="tagline">Snap your fingers and disappear from the call.</p>
+    <div class="pill" id="pill" data-state="wait" role="status"><span class="dot" aria-hidden="true"></span><span id="status">Connecting to Meet…</span></div>
+  </section>
+
+  <div class="label">How to vanish</div>
+  <div class="group">
+    <div class="row"><div class="badge orange" aria-hidden="true">1</div><div><b>Lean out for 3 seconds</b><span>Step out of the camera once so it can learn the room behind you.</span></div></div>
+    <div class="row"><div class="badge" aria-hidden="true">2</div><div><b>Snap your fingers</b><span>Thumb and middle finger, where the camera can see them. Either hand works.</span></div></div>
+    <div class="row"><div class="badge green" aria-hidden="true">3</div><div><b>Snap again to return</b><span>The dust flies back and your mic unmutes.</span></div></div>
+  </div>
+
+  <div class="label">Shortcuts</div>
+  <div class="group">
+    <div class="row"><div class="badge gray" aria-hidden="true">⌨</div><div><b>Snap without your hands</b><span>Press <kbd>Alt</kbd> <kbd>Shift</kbd> <kbd>S</kbd>, or click <b style="display:inline">Snap now</b> in the extension.</span></div></div>
+  </div>
+
+  <p class="foot">The effect runs on your computer in the Snap Vanish browser extension. No video leaves your device.</p>
 
   <script src="https://www.gstatic.com/meetjs/addons/1.1.0/meet.addons.js"></script>
   <script>
     const CLOUD_PROJECT_NUMBER = '33793685893'; // Google Cloud console > project dashboard
     (async () => {
-      const status = document.getElementById('status');
+      const pill = document.getElementById('pill'), status = document.getElementById('status');
+      const set = (state, text) => { pill.dataset.state = state; status.textContent = text; };
       try {
         const session = await window.meet.addon.createAddonSession({ cloudProjectNumber: CLOUD_PROJECT_NUMBER });
         const sidePanel = await session.createSidePanelClient();
         const info = await sidePanel.getMeetingInfo();
-        status.textContent = 'Connected to meeting ' + (info.meetingCode || info.meetingId || '');
+        set('ok', 'Connected' + (info.meetingCode ? ' · ' + info.meetingCode : ''));
       } catch (err) {
-        status.textContent = 'Could not connect to Meet: ' + err.message;
+        // Opened directly in a tab rather than from Meet's Activities panel
+        if (/meet_sdk/.test(err.message)) set('bad', 'Open this from Meet → Activities');
+        else set('bad', 'Could not connect to Meet');
+        console.warn('[Snap Vanish]', err);
       }
     })();
   </script>

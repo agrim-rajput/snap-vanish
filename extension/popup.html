@@ -4,42 +4,129 @@
 <meta charset="utf-8">
 <title>Snap Vanish</title>
 <style>
-  body { font: 13px/1.4 system-ui, sans-serif; width: 260px; margin: 0; padding: 14px; color: #1d1d1f; }
-  header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
-  h1 { font-size: 15px; margin: 0; }
-  .switch { display: flex; align-items: center; gap: 6px; margin: 0; font-weight: 600; }
-  label { display: flex; justify-content: space-between; margin: 12px 0 4px; }
-  input[type=range], select { width: 100%; }
-  button { width: 100%; padding: 9px; border: 0; border-radius: 8px; background: #4b2fbf; color: #fff; font: 600 13px system-ui; cursor: pointer; }
-  button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid #4b2fbf; outline-offset: 2px; }
-  #msg { color: #b00020; font-size: 12px; min-height: 1em; margin-top: 6px; }
-  .hint { color: #555; font-size: 11.5px; margin: 12px 0 0; }
+  :root {
+    color-scheme: light dark;
+    --bg: #f2f2f7; --card: #fff; --text: #1c1c1e; --muted: #8e8e93; --sep: rgba(60, 60, 67, 0.18);
+    --accent: #5e5ce6; --accent-press: #4b49c8; --track: #e9e9eb; --knob: #fff; --danger: #ff3b30;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #000; --card: #1c1c1e; --text: #f2f2f7; --muted: #8e8e93; --sep: rgba(84, 84, 88, 0.6); --accent: #6e6cff; --accent-press: #5856d6; --track: #39393d; --danger: #ff453a; }
+  }
+  * { box-sizing: border-box; }
+  body {
+    width: 320px; margin: 0; padding: 16px; background: var(--bg); color: var(--text);
+    font: 13px/1.38 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  header { display: flex; align-items: center; gap: 10px; margin: 2px 4px 16px; }
+  .icon { width: 36px; height: 36px; border-radius: 9px; display: grid; place-items: center; font-size: 19px; background: linear-gradient(145deg, #7d7aff, #5e5ce6 55%, #3a38b8); box-shadow: 0 1px 2px rgba(0,0,0,.2), inset 0 1px 0 rgba(255,255,255,.35); }
+  h1 { font-size: 17px; line-height: 1.15; letter-spacing: -0.02em; font-weight: 650; margin: 0; }
+  .sub { color: var(--muted); font-size: 12px; }
+
+  /* Hero action: the one thing people come here for */
+  .snap {
+    width: 100%; height: 44px; border: 0; border-radius: 12px; cursor: pointer;
+    background: var(--accent); color: #fff; font: inherit; font-size: 15px; font-weight: 600; letter-spacing: -0.01em;
+    box-shadow: 0 1px 1px rgba(0,0,0,.08), 0 6px 16px rgba(94,92,230,.32), inset 0 1px 0 rgba(255,255,255,.22);
+    transition: transform 100ms ease-out, background-color 100ms ease-out;
+  }
+  .snap:active { transform: scale(0.97); background: var(--accent-press); }
+  #msg { min-height: 18px; margin: 6px 4px 0; color: var(--danger); font-size: 12px; }
+
+  /* iOS Settings–style inset grouped list */
+  .label { margin: 14px 16px 6px; color: var(--muted); font-size: 11px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.02em; }
+  .group { background: var(--card); border-radius: 12px; overflow: hidden; }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; padding: 8px 14px; position: relative; }
+  .row + .row::before { content: ""; position: absolute; top: 0; left: 14px; right: 0; height: 0.5px; background: var(--sep); }
+  .row.stack { flex-direction: column; align-items: stretch; gap: 8px; padding: 11px 14px 12px; }
+  .row .top { display: flex; justify-content: space-between; }
+  .value { color: var(--muted); font-variant-numeric: tabular-nums; }
+
+  /* Switch */
+  .switch { position: relative; width: 51px; height: 31px; flex: none; }
+  .switch input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+  .switch span { position: absolute; inset: 0; border-radius: 31px; background: var(--track); transition: background-color 250ms ease; pointer-events: none; }
+  .switch span::after { content: ""; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: var(--knob); box-shadow: 0 3px 8px rgba(0,0,0,.15), 0 1px 1px rgba(0,0,0,.16); transition: transform 300ms cubic-bezier(.3,1.25,.5,1); }
+  .switch input:checked + span { background: #34c759; }
+  .switch input:checked + span::after { transform: translateX(20px); }
+  .switch input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  /* Slider */
+  input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 22px; background: transparent; margin: 0; cursor: pointer; }
+  input[type=range]::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(var(--accent), var(--accent)) 0 / var(--fill, 50%) 100% no-repeat, var(--track); }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 22px; height: 22px; margin-top: -9px; border-radius: 50%; background: #fff; box-shadow: 0 0.5px 4px rgba(0,0,0,.12), 0 6px 13px rgba(0,0,0,.12), 0 0 0 0.5px rgba(0,0,0,.04); transition: transform 100ms ease-out; }
+  input[type=range]:active::-webkit-slider-thumb { transform: scale(1.12); }
+  input[type=range]:focus-visible::-webkit-slider-thumb { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  /* Segmented control */
+  .segmented { display: grid; grid-template-columns: repeat(4, 1fr); padding: 2px; border-radius: 9px; background: var(--track); border: 0; margin: 0; }
+  .segmented legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .segmented label { position: relative; text-align: center; padding: 5px 0; border-radius: 7px; font-size: 12px; font-weight: 500; cursor: pointer; transition: background-color 200ms ease, box-shadow 200ms ease; }
+  .segmented input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+  .segmented label:has(input:checked) { background: var(--card); box-shadow: 0 3px 8px rgba(0,0,0,.12), 0 3px 1px rgba(0,0,0,.04); }
+  .segmented label:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+  .settings { transition: opacity 200ms ease; }
+  body.off .settings, body.off .snap { opacity: 0.4; pointer-events: none; }
+
+  footer { margin: 14px 16px 0; color: var(--muted); font-size: 11.5px; line-height: 1.45; }
+  kbd { font: inherit; font-weight: 600; color: var(--text); padding: 1px 5px; border-radius: 5px; background: var(--card); box-shadow: inset 0 -1px 0 var(--sep); }
+
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 </head>
 <body>
   <header>
-    <h1>Snap Vanish</h1>
-    <label class="switch"><input type="checkbox" id="enabled"> On</label>
+    <div class="icon" aria-hidden="true">🫰</div>
+    <div>
+      <h1>Snap Vanish</h1>
+      <div class="sub">Snap to disappear from your call</div>
+    </div>
   </header>
-  <button id="snap">Snap now</button>
+
+  <button id="snap" class="snap">Snap now</button>
   <div id="msg" role="status"></div>
 
-  <label for="sensitivity">Snap sensitivity <output id="sensitivityOut"></output></label>
-  <input type="range" id="sensitivity" min="1" max="10" step="1">
+  <div class="group">
+    <div class="row">
+      <label for="enabled">Enabled</label>
+      <span class="switch"><input type="checkbox" id="enabled" role="switch"><span></span></span>
+    </div>
+  </div>
 
-  <label for="duration">Dust duration <span><output id="durationOut"></output> s</span></label>
-  <input type="range" id="duration" min="1" max="6" step="0.5">
+  <div class="settings">
+    <div class="label">Snap</div>
+    <div class="group">
+      <div class="row stack">
+        <div class="top"><label for="sensitivity">Sensitivity</label><output id="sensitivityOut" class="value"></output></div>
+        <input type="range" id="sensitivity" min="1" max="10" step="1">
+      </div>
+    </div>
 
-  <label for="direction">Dust direction</label>
-  <select id="direction">
-    <option value="right">Right →</option>
-    <option value="left">← Left</option>
-    <option value="up">↑ Up</option>
-    <option value="down">↓ Down</option>
-  </select>
+    <div class="label">Dust</div>
+    <div class="group">
+      <div class="row stack">
+        <div class="top"><label for="duration">Duration</label><span class="value"><output id="durationOut"></output> s</span></div>
+        <input type="range" id="duration" min="1" max="6" step="0.5">
+      </div>
+      <div class="row stack">
+        <span id="dirLabel">Direction</span>
+        <fieldset class="segmented" aria-labelledby="dirLabel">
+          <legend>Direction</legend>
+          <label><input type="radio" name="direction" value="left">← Left</label>
+          <label><input type="radio" name="direction" value="up">↑ Up</label>
+          <label><input type="radio" name="direction" value="down">↓ Down</label>
+          <label><input type="radio" name="direction" value="right">Right →</label>
+        </fieldset>
+      </div>
+    </div>
+  </div>
 
-  <p class="hint">Shortcut: <b id="key">Alt+Shift+S</b> (change at chrome://extensions/shortcuts).<br>
-  Tip: step out of frame for 2 seconds once so it learns the empty room behind you.</p>
+  <footer>
+    Shortcut <kbd id="key">Alt+Shift+S</kbd> · change it at chrome://extensions/shortcuts<br>
+    Lean out of frame for 3 s once, so it learns the room behind you.
+  </footer>
   <script src="popup.js"></script>
 </body>
 </html>

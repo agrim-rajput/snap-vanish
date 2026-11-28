@@ -32,7 +32,8 @@ $('snap').addEventListener('click', async () => {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   try {
     await chrome.tabs.sendMessage(tab.id, { type: 'snap' });
-    window.close();
+    const animates = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    setTimeout(() => window.close(), animates ? 1100 : 0); // let the label vanish into the point first
   } catch {
     $('msg').textContent = 'Open your Meet, Teams or Zoom tab first.';
   }

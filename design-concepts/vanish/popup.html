@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Snap Vanish</title>
+<style>
+  /* Concept E, "Vanishing Point": a drafting-table system. Paper, graphite, one horizon blue,
+     hairline boxes, mono data labels, square corners. Everything you touch recedes along
+     construction lines into a vanishing point. Visual style inspired by "Vanish · Every line goes
+     somewhere" by Pragya Priyam (Dribbble). */
+  @font-face { font-family: "Encode Sans"; font-weight: 400; src: url(fonts/encode-sans-latin-400-normal.woff2) format("woff2"); }
+  @font-face { font-family: "Encode Sans"; font-weight: 600; src: url(fonts/encode-sans-latin-600-normal.woff2) format("woff2"); }
+  @font-face { font-family: "Encode Sans"; font-weight: 700; src: url(fonts/encode-sans-latin-700-normal.woff2) format("woff2"); }
+  @font-face { font-family: "Overpass Mono"; font-weight: 400; src: url(fonts/overpass-mono-latin-400-normal.woff2) format("woff2"); }
+  @font-face { font-family: "Overpass Mono"; font-weight: 600; src: url(fonts/overpass-mono-latin-600-normal.woff2) format("woff2"); }
+  :root {
+    --paper: #f1efe8; --graphite: #1f1f1f; --horizon: #1f6fbf; --vellum: #dedad0;
+    --line: rgba(31, 31, 31, 0.18); --faint: rgba(31, 31, 31, 0.07); --muted: #6b6a66;
+    --sans: "Encode Sans", system-ui, sans-serif; --mono: "Overpass Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--paper); }
+  body {
+    width: 340px; margin: 0; padding: 14px 16px 14px; position: relative; color: var(--graphite); font: 13px/1.4 var(--sans);
+    -webkit-font-smoothing: antialiased;
+    background:
+      linear-gradient(var(--faint) 1px, transparent 1px) 0 0 / 12px 12px,
+      linear-gradient(90deg, var(--faint) 1px, transparent 1px) 0 0 / 12px 12px,
+      var(--paper);
+  }
+  .mono { font-family: var(--mono); font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; }
+  #rays { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 5; overflow: visible; }
+
+  /* Sheet header */
+  .bar { display: flex; align-items: center; justify-content: space-between; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+  .mark { display: inline-flex; align-items: center; gap: 8px; font: 600 11px/1 var(--mono); letter-spacing: 0.1em; }
+  .mark svg { width: 20px; height: 12px; }
+  .muted { color: var(--muted); }
+
+  /* Hero: headline over a horizon with VP1 */
+  .hero { position: relative; padding: 16px 0 18px; }
+  h1 { margin: 6px 0 0; font-size: 25px; line-height: 1.08; font-weight: 400; letter-spacing: -0.02em; }
+  h1 b { font-weight: 700; }
+  .horizon { position: relative; height: 22px; margin-top: 12px; }
+  .horizon::before { content: ""; position: absolute; left: 0; right: 0; top: 11px; height: 1px; background: var(--horizon); opacity: 0.85; }
+  .vp { position: absolute; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; border: 1.5px solid var(--horizon); background: var(--paper); }
+  .vp::after { content: ""; position: absolute; inset: 3.5px; border-radius: 50%; background: var(--horizon); }
+  .vp-tag { position: absolute; font: 600 9px/1 var(--mono); letter-spacing: 0.08em; color: var(--horizon); }
+  #vp1 { left: calc(100% - 7px); top: 11px; }
+  .vp1-tag { right: 0; top: -2px; }
+  .vp.pulse { animation: pulse 700ms ease-out; }
+  @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(31, 111, 191, 0.45); } 100% { box-shadow: 0 0 0 14px rgba(31, 111, 191, 0); } }
+
+  /* Primary action: square graphite block */
+  .snap { position: relative; display: flex; align-items: center; justify-content: space-between; width: 100%; height: 46px; padding: 0 16px; border: 0; border-radius: 0; cursor: pointer;
+    background: var(--graphite); color: var(--paper); font: 600 12px/1 var(--mono); letter-spacing: 0.12em; text-transform: uppercase; transition: transform 120ms ease-out; }
+  .snap:hover .arrow { transform: translateX(3px); }
+  .snap .arrow { transition: transform 160ms ease-out; }
+  .snap:active { transform: scale(0.985); }
+  .snap:focus-visible { outline: 2px solid var(--horizon); outline-offset: 3px; }
+  #msg { min-height: 14px; margin: 6px 0 0; font: 10px/1.4 var(--mono); letter-spacing: 0.04em; color: var(--horizon); text-transform: uppercase; }
+
+  /* Boxed ON | OFF tabs */
+  .rowhead { display: flex; justify-content: space-between; align-items: center; margin-top: 14px; }
+  .tabs { position: relative; display: inline-grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--graphite); background: var(--paper); }
+  .tabs input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; z-index: 1; }
+  .tabs span { padding: 6px 12px; font: 600 10px/1 var(--mono); letter-spacing: 0.1em; transition: background 160ms ease, color 160ms ease; }
+  .tabs input:checked ~ .on, .tabs input:not(:checked) ~ .off { background: var(--graphite); color: var(--paper); }
+  .tabs:has(input:focus-visible) { outline: 2px solid var(--horizon); outline-offset: 2px; }
+
+  /* Settings recede into the page when switched off */
+  .settings { transform-origin: 100% 0%; transition: transform 380ms cubic-bezier(.3, .7, .2, 1), opacity 300ms ease, filter 300ms ease; }
+  body.off .settings { transform: perspective(700px) translate3d(0, 0, -60px) rotateY(-8deg); opacity: 0.35; filter: grayscale(1); pointer-events: none; }
+  body.off .snap { opacity: 0.4; pointer-events: none; }
+
+  /* Data cells */
+  .cells { display: grid; grid-template-columns: 1fr 1fr 1fr; margin-top: 12px; border: 1px solid var(--graphite); }
+  .cell { padding: 7px 9px; }
+  .cell + .cell { border-left: 1px solid var(--graphite); }
+  .cell .k { display: block; font: 600 8.5px/1 var(--mono); letter-spacing: 0.1em; color: var(--muted); }
+  .cell .v { display: block; margin-top: 5px; font: 600 13px/1 var(--mono); font-variant-numeric: tabular-nums; }
+  .cell .v.flick { animation: flick 260ms ease-out; }
+  @keyframes flick { 0% { transform: perspective(200px) translateZ(-18px); opacity: 0.2; } 100% { transform: none; opacity: 1; } }
+
+  /* Horizon sliders: hairline track, VP-marker thumb */
+  .field { margin-top: 14px; }
+  .field .lbl { display: flex; justify-content: space-between; margin-bottom: 4px; }
+  input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 22px; margin: 0; background: transparent; cursor: pointer; }
+  input[type=range]::-webkit-slider-runnable-track { height: 1px; background: linear-gradient(90deg, var(--horizon), var(--horizon)) 0 / var(--fill, 50%) 100% no-repeat, var(--graphite); }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; margin-top: -6.5px; border-radius: 50%; background: radial-gradient(circle, var(--horizon) 0 3px, var(--paper) 3.5px); box-shadow: 0 0 0 1.5px var(--horizon); transition: transform 120ms ease-out; }
+  input[type=range]:active::-webkit-slider-thumb { transform: scale(1.25); }
+  input[type=range]:focus-visible::-webkit-slider-thumb { outline: 2px solid var(--graphite); outline-offset: 2px; }
+  .ticks { display: flex; justify-content: space-between; font: 8.5px/1 var(--mono); color: var(--muted); letter-spacing: 0.06em; }
+
+  /* Drafting frame: choose where you vanish to */
+  .frame { position: relative; height: 112px; margin-top: 8px; border: 1px solid var(--graphite); background: rgba(255, 255, 255, 0.35); }
+  .frame svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .frame .tag { position: absolute; left: 7px; top: 6px; font: 600 8.5px/1 var(--mono); letter-spacing: 0.08em; color: var(--muted); }
+  .dirs { display: grid; grid-template-columns: repeat(4, 1fr); border: 1px solid var(--graphite); border-top: 0; }
+  .dirs label { position: relative; padding: 8px 0; text-align: center; font: 600 10px/1 var(--mono); letter-spacing: 0.08em; cursor: pointer; transition: background 140ms ease, color 140ms ease; }
+  .dirs label + label { border-left: 1px solid var(--graphite); }
+  .dirs input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+  .dirs label:has(input:checked) { background: var(--graphite); color: var(--paper); }
+  .dirs label:has(input:focus-visible) { outline: 2px solid var(--horizon); outline-offset: -3px; }
+
+  footer { display: flex; justify-content: space-between; align-items: center; margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--line); }
+  kbd { font: 600 10px/1 var(--mono); letter-spacing: 0.06em; padding: 4px 6px; border: 1px solid var(--graphite); }
+
+  /* A label being pulled into the vanishing point */
+  .ghost { position: absolute; z-index: 6; pointer-events: none; white-space: nowrap; font: 600 12px/1 var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--graphite); }
+
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+</head>
+<body>
+  <svg id="rays" aria-hidden="true"></svg>
+
+  <div class="bar">
+    <span class="mark"><svg viewBox="0 0 20 12" aria-hidden="true"><path d="M1 1 L19 6 M1 6 L19 6 M1 11 L19 6" stroke="#1f1f1f" stroke-width="1.3" fill="none"/></svg>SNAP VANISH</span>
+    <span class="mono muted">Sheet 01 / Popup</span>
+  </div>
+
+  <section class="hero">
+    <div class="mono muted">Tool / Vanishing point</div>
+    <h1>Snap once. <b>You recede.</b></h1>
+    <div class="horizon" aria-hidden="true"><span class="vp" id="vp1"></span><span class="vp-tag vp1-tag">VP1</span></div>
+  </section>
+
+  <button id="snap" class="snap"><span class="label">Snap now</span><span class="arrow" aria-hidden="true">→</span></button>
+  <div id="msg" role="status"></div>
+
+  <div class="rowhead">
+    <span class="mono" id="effLabel">00 · Effect</span>
+    <label class="tabs" title="Turn the effect on or off"><input type="checkbox" id="enabled" role="switch" aria-labelledby="effLabel"><span class="on">ON</span><span class="off">OFF</span></label>
+  </div>
+
+  <div class="settings">
+    <div class="cells" aria-hidden="true">
+      <div class="cell"><span class="k">SENS</span><span class="v" id="cSens">06</span></div>
+      <div class="cell"><span class="k">TIME</span><span class="v" id="cTime">3.0 S</span></div>
+      <div class="cell"><span class="k">VP</span><span class="v" id="cVp">RIGHT</span></div>
+    </div>
+
+    <div class="field">
+      <div class="lbl"><label class="mono" for="sensitivity">01 · Snap sensitivity</label><output id="sensitivityOut" class="mono"></output></div>
+      <input type="range" id="sensitivity" min="1" max="10" step="1">
+      <div class="ticks"><span>STRICT</span><span>EASY</span></div>
+    </div>
+
+    <div class="field">
+      <div class="lbl"><label class="mono" for="duration">02 · Dust time</label><span class="mono"><output id="durationOut"></output> S</span></div>
+      <input type="range" id="duration" min="1" max="6" step="0.5">
+      <div class="ticks"><span>1 S</span><span>6 S</span></div>
+    </div>
+
+    <div class="field">
+      <div class="lbl"><span class="mono" id="dirLabel">03 · Vanishing point</span><span class="mono muted">Where you go</span></div>
+      <div class="frame" aria-hidden="true"><span class="tag">FIG. 1 · ONE POINT</span><svg id="fig"></svg></div>
+      <div class="dirs" role="radiogroup" aria-labelledby="dirLabel">
+        <label><input type="radio" name="direction" value="left" aria-label="Left">← L</label>
+        <label><input type="radio" name="direction" value="up" aria-label="Up">↑ U</label>
+        <label><input type="radio" name="direction" value="down" aria-label="Down">↓ D</label>
+        <label><input type="radio" name="direction" value="right" aria-label="Right">R →</label>
+      </div>
+    </div>
+  </div>
+
+  <footer><span class="mono">Shortcut <kbd id="key" title="Change it at chrome://extensions/shortcuts">Alt+Shift+S</kbd></span><span class="mono muted">Lean out 3 s first</span></footer>
+
+  <script src="preview-stub.js"></script>
+  <script src="../../extension/popup.js"></script>
+  <script src="vanish.js"></script>
+</body>
+</html>

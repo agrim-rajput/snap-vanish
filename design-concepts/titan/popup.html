@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Snap Vanish</title>
+<style>
+  /* Concept D, "Titan": a cosmic-saga homage. Titan-purple sky and stars, a gold gauntlet-style bezel
+     with six gems on the Snap button, and dark film-style dust flakes. No studio names, logos or quotes. */
+  :root {
+    color-scheme: dark;
+    --sky-1: #2a1340; --sky-2: #120a1e; --sky-3: #07050c;
+    --card: rgba(255, 255, 255, 0.045); --card-edge: rgba(255, 220, 160, 0.12); --line: rgba(255, 255, 255, 0.07);
+    --ink: #f1eadf; --muted: #a497b4; --dim: #645a73;
+    --gold-1: #fff0bf; --gold-2: #f1c75b; --gold-3: #c58f28; --gold-4: #7a5413;
+    --violet: #9a5cff; --ember: #f0894a;
+    --g1: #a06bff; --g2: #4aa8ff; --g3: #ff4b5c; --g4: #ff9a3c; --g5: #ffe14a; --g6: #46e08a;
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--sky-3); }
+  body {
+    width: 340px; margin: 0; padding: 20px 16px 16px; position: relative; color: var(--ink); overflow: hidden;
+    font: 13px/1.4 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    background:
+      radial-gradient(90% 55% at 80% -5%, rgba(154, 92, 255, 0.32), transparent 62%),
+      radial-gradient(70% 45% at 0% 35%, rgba(241, 199, 91, 0.1), transparent 60%),
+      radial-gradient(80% 50% at 50% 110%, rgba(240, 137, 74, 0.12), transparent 60%),
+      linear-gradient(175deg, var(--sky-1), var(--sky-2) 55%, var(--sky-3));
+  }
+  #sky, #burst { position: absolute; inset: 0; pointer-events: none; z-index: 0; }
+  #burst { z-index: 3; }
+  main { position: relative; z-index: 1; }
+
+  .eyebrow { font-size: 10.5px; font-weight: 700; letter-spacing: 0.22em; text-transform: uppercase; color: var(--gold-2); opacity: 0.9; }
+  h1 { margin: 6px 0 0; font-size: 31px; line-height: 1; letter-spacing: -0.035em; font-weight: 800; }
+  .gold { background: linear-gradient(180deg, var(--gold-1), var(--gold-2) 45%, var(--gold-3)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  /* "Vanish" disintegrates: fades to the right and sheds dark flakes */
+  .vanish { position: relative; background: linear-gradient(90deg, var(--ink) 30%, rgba(241, 234, 223, 0.04) 96%); -webkit-background-clip: text; background-clip: text; color: transparent; padding-right: 30px; }
+  .vanish::after { content: ""; position: absolute; right: -10px; top: 2px; width: 46px; height: 30px;
+    background:
+      linear-gradient(35deg, #6b5444 0 100%) 4px 14px / 3px 2px no-repeat, linear-gradient(-20deg, #8a6a50 0 100%) 12px 6px / 2px 3px no-repeat,
+      linear-gradient(60deg, #4a3a30 0 100%) 19px 19px / 3px 2px no-repeat, linear-gradient(10deg, var(--ember) 0 100%) 26px 9px / 2px 2px no-repeat,
+      linear-gradient(-45deg, #6b5444 0 100%) 33px 16px / 2px 2px no-repeat, linear-gradient(20deg, #8a6a50 0 100%) 40px 5px / 1.5px 1.5px no-repeat; }
+  .status { display: inline-flex; align-items: center; gap: 7px; margin-top: 10px; color: var(--muted); font-size: 12px; }
+  .status i { width: 7px; height: 7px; border-radius: 50%; background: var(--gold-2); box-shadow: 0 0 10px var(--gold-2); }
+  body.off .status i { background: var(--dim); box-shadow: none; }
+
+  /* Snap: gold gauntlet-style bezel, six gems along the top, a violet core */
+  .snap {
+    position: relative; display: block; width: 100%; height: 74px; margin-top: 18px; padding: 0; border: 0; border-radius: 22px; cursor: pointer; overflow: hidden;
+    background: linear-gradient(160deg, var(--gold-1), var(--gold-2) 30%, var(--gold-3) 70%, var(--gold-4));
+    box-shadow: 0 16px 34px rgba(197, 143, 40, 0.32), 0 0 0 1px rgba(255, 240, 191, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.7), inset 0 -3px 8px rgba(80, 50, 10, 0.45);
+    transition: transform 120ms ease-out, box-shadow 160ms ease-out;
+  }
+  .snap .core {
+    position: absolute; inset: 5px; border-radius: 18px; display: grid; place-items: center; padding-top: 12px;
+    background: radial-gradient(90% 130% at 50% 0%, #4a2378, #22103a 60%, #150a24);
+    box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.6), inset 0 0 0 1px rgba(255, 220, 150, 0.25);
+    color: var(--gold-1); font-size: 16px; font-weight: 800; letter-spacing: 0.02em;
+  }
+  .snap .core small { display: block; font-size: 10.5px; font-weight: 600; color: var(--muted); letter-spacing: 0.04em; margin-top: 1px; text-align: center; }
+  .gems { position: absolute; top: 9px; left: 50%; transform: translateX(-50%); display: flex; gap: 9px; z-index: 1; }
+  .gems i { width: 9px; height: 9px; border-radius: 50%; background: var(--c); opacity: 0.55;
+    box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.7), inset 0 -1px 2px rgba(0, 0, 0, 0.4), 0 0 0 1.5px rgba(197, 143, 40, 0.9); transition: opacity 120ms ease, box-shadow 160ms ease; }
+  .snap:hover .gems i { opacity: 0.85; }
+  .snap.charge .gems i { animation: gem 520ms ease-out both; animation-delay: calc(var(--n) * 55ms); }
+  @keyframes gem { 0% { opacity: .55; } 35% { opacity: 1; box-shadow: inset 0 1px 1px #fff, 0 0 0 1.5px var(--gold-2), 0 0 14px 3px var(--c); } 100% { opacity: .9; box-shadow: inset 0 1px 1px rgba(255,255,255,.7), 0 0 0 1.5px var(--gold-3), 0 0 6px var(--c); } }
+  .snap:active { transform: scale(0.98); }
+  .snap:focus-visible { outline: 2px solid var(--gold-2); outline-offset: 3px; }
+  #msg { min-height: 16px; margin: 8px 4px 0; font-size: 12px; color: var(--gold-2); }
+
+  .card { margin-top: 10px; border-radius: 20px; background: var(--card); border: 1px solid var(--card-edge); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+  .row { padding: 13px 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .row + .row { border-top: 1px solid var(--line); }
+  .row.stack { flex-direction: column; align-items: stretch; gap: 10px; }
+  .top { display: flex; justify-content: space-between; align-items: baseline; }
+  .name { font-weight: 600; }
+  .val { color: var(--gold-2); font-variant-numeric: tabular-nums; font-size: 12px; font-weight: 700; }
+
+  /* Gold toggle */
+  .toggle { position: relative; width: 50px; height: 30px; flex: none; }
+  .toggle input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; z-index: 1; }
+  .toggle .track { position: absolute; inset: 0; border-radius: 999px; background: rgba(255, 255, 255, 0.1); box-shadow: inset 0 0 0 1px var(--card-edge); transition: background 250ms ease, box-shadow 250ms ease; pointer-events: none; }
+  .toggle .knob { position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #d8cfe4; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5); transition: transform 300ms cubic-bezier(.3, 1.3, .5, 1); pointer-events: none; }
+  .toggle input:checked ~ .track { background: linear-gradient(90deg, var(--gold-3), var(--gold-2)); box-shadow: 0 0 14px rgba(241, 199, 91, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.4); }
+  .toggle input:checked ~ .knob { transform: translateX(20px); background: radial-gradient(circle at 40% 35%, #6b3aa8, #2a1340); box-shadow: 0 2px 6px rgba(0,0,0,.5), 0 0 0 1.5px var(--gold-2); }
+  .toggle input:focus-visible ~ .track { outline: 2px solid var(--gold-2); outline-offset: 2px; }
+
+  /* Sliders: violet-to-gold fill, gem-cut gold thumb */
+  input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 22px; margin: 0; background: transparent; cursor: pointer; }
+  input[type=range]::-webkit-slider-runnable-track { height: 3px; border-radius: 2px; background: linear-gradient(90deg, var(--violet), var(--gold-2)) 0 / var(--fill, 50%) 100% no-repeat, rgba(255, 255, 255, 0.12); }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; margin-top: -6.5px; transform: rotate(45deg); border-radius: 3px;
+    background: linear-gradient(135deg, var(--gold-1), var(--gold-2) 45%, var(--gold-3)); box-shadow: 0 0 0 1.5px rgba(80, 50, 10, 0.6), 0 0 12px rgba(241, 199, 91, 0.55); transition: transform 120ms ease-out; }
+  input[type=range]:active::-webkit-slider-thumb { transform: rotate(45deg) scale(1.15); }
+  input[type=range]:focus-visible::-webkit-slider-thumb { outline: 2px solid #fff; outline-offset: 2px; }
+  .ends { display: flex; justify-content: space-between; font-size: 10.5px; color: var(--dim); margin-top: -4px; }
+
+  .winds { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .winds label { position: relative; display: grid; place-items: center; height: 38px; border-radius: 12px; cursor: pointer; font-size: 16px; color: var(--muted);
+    background: rgba(255, 255, 255, 0.04); box-shadow: inset 0 0 0 1px var(--card-edge); transition: background 180ms ease, color 180ms ease, box-shadow 180ms ease; }
+  .winds label:active { transform: scale(0.95); }
+  .winds input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+  .winds label:has(input:checked) { color: #2a1a04; background: linear-gradient(160deg, var(--gold-1), var(--gold-2) 50%, var(--gold-3)); box-shadow: 0 6px 16px rgba(197, 143, 40, 0.35), inset 0 1px 0 rgba(255,255,255,.6); }
+  .winds label:has(input:focus-visible) { outline: 2px solid var(--gold-2); outline-offset: 2px; }
+
+  footer { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 14px 4px 0; color: var(--muted); font-size: 11.5px; }
+  kbd { font: inherit; font-weight: 700; font-size: 11px; color: var(--gold-1); padding: 3px 8px; border-radius: 8px; background: rgba(255, 255, 255, 0.06); box-shadow: inset 0 0 0 1px var(--card-edge); }
+
+  .settings, .snap { transition: opacity 220ms ease, filter 220ms ease; }
+  body.off .settings, body.off .snap { opacity: 0.35; pointer-events: none; filter: saturate(0.2); }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+</head>
+<body>
+  <canvas id="sky" aria-hidden="true"></canvas>
+  <canvas id="burst" aria-hidden="true"></canvas>
+  <main>
+    <div class="eyebrow">One snap</div>
+    <h1><span class="gold">Snap</span> <span class="vanish">Vanish</span></h1>
+    <div class="status" role="status"><i aria-hidden="true"></i><span id="state">Ready when you snap</span></div>
+
+    <button id="snap" class="snap" aria-label="Snap now">
+      <span class="gems" aria-hidden="true">
+        <i style="--c: var(--g1); --n: 0"></i><i style="--c: var(--g2); --n: 1"></i><i style="--c: var(--g3); --n: 2"></i>
+        <i style="--c: var(--g4); --n: 3"></i><i style="--c: var(--g5); --n: 4"></i><i style="--c: var(--g6); --n: 5"></i>
+      </span>
+      <span class="core"><span>Snap<small>turn to dust</small></span></span>
+    </button>
+    <div id="msg" role="status"></div>
+
+    <div class="card">
+      <div class="row">
+        <label class="name" for="enabled">Enabled</label>
+        <span class="toggle"><input type="checkbox" id="enabled" role="switch"><span class="track"></span><span class="knob"></span></span>
+      </div>
+    </div>
+
+    <div class="card settings">
+      <div class="row stack">
+        <div class="top"><label class="name" for="sensitivity">Snap sensitivity</label><output id="sensitivityOut" class="val"></output></div>
+        <input type="range" id="sensitivity" min="1" max="10" step="1">
+        <div class="ends"><span>Strict</span><span>Easy</span></div>
+      </div>
+      <div class="row stack">
+        <div class="top"><label class="name" for="duration">Dust time</label><span class="val"><output id="durationOut"></output> s</span></div>
+        <input type="range" id="duration" min="1" max="6" step="0.5">
+      </div>
+      <div class="row stack">
+        <div class="top"><span class="name" id="dirLabel">Dust drifts</span><span class="val" id="dirOut">right</span></div>
+        <div class="winds" role="radiogroup" aria-labelledby="dirLabel">
+          <label title="Left"><input type="radio" name="direction" value="left" aria-label="Left">←</label>
+          <label title="Up"><input type="radio" name="direction" value="up" aria-label="Up">↑</label>
+          <label title="Down"><input type="radio" name="direction" value="down" aria-label="Down">↓</label>
+          <label title="Right"><input type="radio" name="direction" value="right" aria-label="Right">→</label>
+        </div>
+      </div>
+    </div>
+
+    <footer><span>Shortcut <kbd id="key" title="Change it at chrome://extensions/shortcuts">Alt+Shift+S</kbd></span><span>Lean out 3 s first</span></footer>
+  </main>
+  <script src="preview-stub.js"></script>
+  <script src="../../extension/popup.js"></script>
+  <script src="titan.js"></script>
+</body>
+</html>

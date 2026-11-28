@@ -49,7 +49,18 @@ Built for **Google Meet**, **Microsoft Teams** and **Zoom** on the web, in Chrom
 4. Snap again to come back.
 
 Backups: the **Snap now** button in the toolbar popup, or **Alt+Shift+S** (change it at `chrome://extensions/shortcuts`).
-The popup also has the on/off switch, snap sensitivity, dust duration and dust direction.
+The popup also has the on/off switch, snap sensitivity, dust duration, and the vanishing point (dust direction).
+
+### The look
+
+A drafting-table design built around vanishing points: paper, graphite and one horizon blue, hairline boxes, square corners, Encode Sans and Overpass Mono. Everything you touch recedes into a vanishing point:
+
+- **Snap now** draws construction lines from the button to the vanishing point and pulls its label in, then redraws it.
+- **Vanishing point** (dust direction) is a live one-point-perspective figure; the point moves to the edge you pick.
+- Values settle in from depth when they change, and switching the effect off makes the settings recede.
+- The lean-out card draws a wireframe of your room edge by edge as it learns it.
+
+Other explored directions are in [design-concepts](design-concepts/).
 
 > [!TIP]
 > Turn off the meeting app's own background blur or effects. They would process the empty room a second time.
@@ -118,7 +129,7 @@ The browser console prints which models are in use (`[Snap Vanish] person mask: 
 
 ## Credits
 
-Built with MediaPipe, ONNX Runtime Web, Longpipe, LaMa and MI-GAN. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+Built with MediaPipe, ONNX Runtime Web, Longpipe, LaMa and MI-GAN, set in Encode Sans and Overpass Mono. Visual style inspired by [Vanish · Every line goes somewhere](https://dribbble.com/shots/27920385-Vanish-Every-line-goes-somewhere) by Pragya Priyam. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## License
 

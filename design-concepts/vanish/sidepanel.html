@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Snap Vanish</title>
+<style>
+  /* Concept E, "Vanishing Point": Meet side panel, laid out like a drafting sheet.
+     Visual style inspired by "Vanish · Every line goes somewhere" by Pragya Priyam (Dribbble). */
+  @font-face { font-family: "Encode Sans"; font-weight: 400; src: url(fonts/encode-sans-latin-400-normal.woff2) format("woff2"); }
+  @font-face { font-family: "Encode Sans"; font-weight: 700; src: url(fonts/encode-sans-latin-700-normal.woff2) format("woff2"); }
+  @font-face { font-family: "Overpass Mono"; font-weight: 400; src: url(fonts/overpass-mono-latin-400-normal.woff2) format("woff2"); }
+  @font-face { font-family: "Overpass Mono"; font-weight: 600; src: url(fonts/overpass-mono-latin-600-normal.woff2) format("woff2"); }
+  :root {
+    --paper: #f1efe8; --graphite: #1f1f1f; --horizon: #1f6fbf; --vellum: #dedad0;
+    --line: rgba(31, 31, 31, 0.18); --faint: rgba(31, 31, 31, 0.07); --muted: #6b6a66; --bad: #c2412d;
+    --sans: "Encode Sans", system-ui, sans-serif; --mono: "Overpass Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 16px 16px 22px; min-height: 100vh; color: var(--graphite); font: 14px/1.45 var(--sans); -webkit-font-smoothing: antialiased;
+    background: linear-gradient(var(--faint) 1px, transparent 1px) 0 0 / 12px 12px, linear-gradient(90deg, var(--faint) 1px, transparent 1px) 0 0 / 12px 12px, var(--paper);
+  }
+  .mono { font-family: var(--mono); font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; }
+  .muted { color: var(--muted); }
+  .bar { display: flex; justify-content: space-between; align-items: center; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+  .mark { display: inline-flex; align-items: center; gap: 8px; font: 600 11px/1 var(--mono); letter-spacing: 0.1em; }
+  .mark svg { width: 20px; height: 12px; }
+
+  /* Tunnel: nested frames receding into one point */
+  .tunnel { position: relative; aspect-ratio: 16 / 10; margin: 16px 0 6px; border: 1px solid var(--graphite); background: rgba(255, 255, 255, 0.35); overflow: hidden; }
+  .tunnel svg { width: 100%; height: 100%; display: block; }
+  .tunnel .tag { position: absolute; left: 8px; top: 7px; font: 600 9px/1 var(--mono); letter-spacing: 0.08em; color: var(--muted); }
+  .tunnel .cap { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); background: var(--paper); border: 1px solid var(--graphite); padding: 4px 8px; font: 13px/1 var(--sans); white-space: nowrap; }
+
+  .num { display: flex; align-items: flex-end; gap: 12px; margin-top: 18px; }
+  .num .big { font: 400 64px/0.8 var(--sans); letter-spacing: -0.04em; }
+  h1 { margin: 10px 0 0; font-size: 24px; line-height: 1.1; font-weight: 400; letter-spacing: -0.02em; }
+  h1 b { font-weight: 700; }
+  .lede { margin: 8px 0 0; color: #3b3a37; font-size: 13.5px; }
+
+  .status { display: inline-flex; align-items: center; gap: 8px; margin-top: 14px; padding: 6px 10px; border: 1px solid var(--graphite); font: 600 10px/1 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; }
+  .status i { width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid var(--horizon); }
+  .status[data-state="ok"] i { background: var(--horizon); }
+  .status[data-state="bad"] i { border-color: var(--bad); background: var(--bad); }
+
+  .steps { margin-top: 20px; border-top: 1px solid var(--line); }
+  .step { display: grid; grid-template-columns: 30px 1fr; gap: 6px; padding: 12px 0 12px 12px; border-bottom: 1px solid var(--line); border-left: 2px solid transparent; }
+  .step.active { border-left-color: var(--graphite); }
+  .step .n { font: 600 10px/1.6 var(--mono); color: var(--muted); }
+  .step b { font-weight: 700; }
+  .step p { margin: 2px 0 0; color: #4a4945; font-size: 13px; }
+
+  .cells { display: grid; grid-template-columns: 1fr 1fr 1fr; margin-top: 18px; border: 1px solid var(--graphite); }
+  .cell { padding: 8px 10px; }
+  .cell + .cell { border-left: 1px solid var(--graphite); }
+  .cell .k { display: block; font: 600 8.5px/1 var(--mono); letter-spacing: 0.1em; color: var(--muted); }
+  .cell .v { display: block; margin-top: 6px; font: 600 12px/1 var(--mono); }
+  .foot { margin-top: 16px; font: 10px/1.5 var(--mono); letter-spacing: 0.04em; color: var(--muted); text-transform: uppercase; }
+</style>
+</head>
+<body>
+  <div class="bar">
+    <span class="mark"><svg viewBox="0 0 20 12" aria-hidden="true"><path d="M1 1 L19 6 M1 6 L19 6 M1 11 L19 6" stroke="#1f1f1f" stroke-width="1.3" fill="none"/></svg>SNAP VANISH</span>
+    <span class="status" id="status" data-state="wait" role="status"><i aria-hidden="true"></i><span id="statusText">Connecting</span></span>
+  </div>
+
+  <div class="tunnel" aria-hidden="true">
+    <span class="tag">FIG. 1 · ONE POINT</span>
+    <svg viewBox="0 0 320 200" preserveAspectRatio="none">
+      <g fill="none" stroke="#1f1f1f">
+        <rect x="10" y="8" width="300" height="184" stroke-width="1"/><rect x="62" y="40" width="196" height="120" stroke-width=".9"/>
+        <rect x="104" y="66" width="112" height="68" stroke-width=".8"/><rect x="134" y="84" width="52" height="32" stroke-width=".7"/>
+        <rect x="150" y="94" width="20" height="12" stroke-width=".6"/>
+        <path d="M10 8 L160 100 M310 8 L160 100 M10 192 L160 100 M310 192 L160 100" stroke-width=".5" opacity=".55"/>
+      </g>
+      <line x1="0" y1="100" x2="320" y2="100" stroke="#1f6fbf" stroke-width="1"/>
+      <circle cx="160" cy="100" r="5" fill="#f1efe8" stroke="#1f6fbf" stroke-width="1.5"/><circle cx="160" cy="100" r="2" fill="#1f6fbf"/>
+    </svg>
+    <span class="cap">Every line goes somewhere</span>
+  </div>
+
+  <div class="num"><span class="big">3</span><span class="mono muted">Steps / vanish</span></div>
+  <h1>One, two, three. <b>Gone.</b></h1>
+  <p class="lede">Snap your fingers on camera and recede into the room. Snap again to come back.</p>
+
+  <div class="steps">
+    <div class="step"><span class="n">01</span><div><b>Lean out for three seconds.</b><p>Once per call, so it learns the room behind you.</p></div></div>
+    <div class="step active"><span class="n">02</span><div><b>Snap your fingers.</b><p>Thumb and middle finger, where the camera can see them. Either hand.</p></div></div>
+    <div class="step"><span class="n">03</span><div><b>Snap again to return.</b><p>The dust flows back and your mic unmutes.</p></div></div>
+  </div>
+
+  <div class="cells">
+    <div class="cell"><span class="k">SHORTCUT</span><span class="v">ALT+SHIFT+S</span></div>
+    <div class="cell"><span class="k">VIDEO OUT</span><span class="v">NONE</span></div>
+    <div class="cell"><span class="k">RUNS</span><span class="v">LOCAL</span></div>
+  </div>
+  <p class="foot">Processed on this computer. No video leaves your device.</p>
+
+  <script src="https://www.gstatic.com/meetjs/addons/1.1.0/meet.addons.js"></script>
+  <script>
+    const CLOUD_PROJECT_NUMBER = '33793685893';
+    (async () => {
+      const pill = document.getElementById('status'), text = document.getElementById('statusText');
+      const set = (state, msg) => { pill.dataset.state = state; text.textContent = msg; };
+      try {
+        const session = await window.meet.addon.createAddonSession({ cloudProjectNumber: CLOUD_PROJECT_NUMBER });
+        const info = await (await session.createSidePanelClient()).getMeetingInfo();
+        set('ok', 'Live' + (info.meetingCode ? ' · ' + info.meetingCode : ''));
+      } catch (err) {
+        set('bad', /meet_sdk/.test(err.message) ? 'Open from Activities' : 'No connection');
+      }
+    })();
+  </script>
+</body>
+</html>

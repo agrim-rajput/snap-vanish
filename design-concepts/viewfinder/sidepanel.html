@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Snap Vanish</title>
+<style>
+  /* Concept B, "Viewfinder": Meet side panel */
+  :root {
+    color-scheme: dark;
+    --bg: #0a0a0c; --panel: #141417; --panel-2: #1b1b1f; --line: rgba(255, 255, 255, 0.08); --line-2: rgba(255, 255, 255, 0.16);
+    --ink: #f2f2f2; --muted: #8a8a93; --amber: #ffb020; --rec: #ff3b30; --live: #32d74b;
+    --mono: ui-monospace, "SF Mono", "Cascadia Mono", "Consolas", monospace;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 16px; min-height: 100vh; color: var(--ink);
+    font: 14px/1.43 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    background: radial-gradient(120% 50% at 50% 0%, rgba(255, 176, 32, 0.08), transparent 60%), var(--bg);
+  }
+  .bar { display: flex; justify-content: space-between; align-items: center; font: 600 10.5px/1 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+  .light { display: inline-flex; align-items: center; gap: 7px; }
+  .light i { width: 7px; height: 7px; border-radius: 50%; background: var(--amber); box-shadow: 0 0 8px var(--amber); }
+  .light[data-state="ok"] i { background: var(--live); box-shadow: 0 0 8px var(--live); }
+  .light[data-state="bad"] i { background: var(--rec); box-shadow: 0 0 8px var(--rec); }
+
+  /* Hero: a mini viewfinder with the snap mark inside */
+  .finder { position: relative; margin: 16px 0 18px; aspect-ratio: 16 / 9; border-radius: 14px; overflow: hidden;
+    background: radial-gradient(60% 80% at 50% 60%, #26262c, #111114); border: 1px solid var(--line); }
+  .finder::before { /* rule-of-thirds grid */
+    content: ""; position: absolute; inset: 0; opacity: 0.35;
+    background: linear-gradient(90deg, transparent calc(33.33% - 0.5px), var(--line-2) 0 calc(33.33% + 0.5px), transparent 0 calc(66.66% - 0.5px), var(--line-2) 0 calc(66.66% + 0.5px), transparent 0),
+                linear-gradient(transparent calc(33.33% - 0.5px), var(--line-2) 0 calc(33.33% + 0.5px), transparent 0 calc(66.66% - 0.5px), var(--line-2) 0 calc(66.66% + 0.5px), transparent 0);
+  }
+  .finder .b { position: absolute; width: 18px; height: 18px; border: 1.5px solid rgba(255,255,255,.55); }
+  .finder .tl { top: 10px; left: 10px; border-right: 0; border-bottom: 0; } .finder .tr { top: 10px; right: 10px; border-left: 0; border-bottom: 0; }
+  .finder .bl { bottom: 10px; left: 10px; border-right: 0; border-top: 0; } .finder .br { bottom: 10px; right: 10px; border-left: 0; border-top: 0; }
+  .finder .mark { position: absolute; inset: 0; display: grid; place-items: center; font-size: 38px; filter: drop-shadow(0 0 18px rgba(255, 176, 32, 0.5)); }
+  .finder .tc { position: absolute; left: 12px; bottom: 12px; font: 600 10px/1 var(--mono); letter-spacing: 0.1em; color: var(--amber); }
+  h1 { margin: 0 0 4px; font-size: 22px; line-height: 1.1; letter-spacing: -0.025em; font-weight: 700; }
+  .tagline { margin: 0; color: var(--muted); }
+
+  .k { margin: 22px 2px 8px; font: 600 10.5px/1 var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+  .panel { border-radius: 14px; background: linear-gradient(180deg, var(--panel-2), var(--panel)); border: 1px solid var(--line); }
+  .shot { display: grid; grid-template-columns: 44px 1fr; gap: 10px; padding: 13px 14px; }
+  .shot + .shot { border-top: 1px solid var(--line); }
+  .tcode { font: 700 11px/1.5 var(--mono); color: var(--amber); }
+  .shot b { display: block; font-weight: 650; letter-spacing: -0.01em; }
+  .shot span { color: var(--muted); font-size: 13px; }
+  .keys { display: flex; gap: 6px; align-items: center; padding: 14px; flex-wrap: wrap; color: var(--muted); font-size: 13px; }
+  kbd { font: 700 12px/1 var(--mono); color: var(--ink); padding: 6px 9px; border-radius: 6px; border: 1px solid var(--line-2); background: #0d0d10; box-shadow: 0 2px 0 #000; }
+  .foot { margin: 18px 4px 0; font: 11px/1.5 var(--mono); color: var(--muted); }
+</style>
+</head>
+<body>
+  <div class="bar"><span class="light" id="light" data-state="wait" role="status"><i aria-hidden="true"></i><span id="statusText">Connecting</span></span><span>Snap Vanish</span></div>
+
+  <div class="finder" aria-hidden="true"><span class="b tl"></span><span class="b tr"></span><span class="b bl"></span><span class="b br"></span><span class="mark">🫰</span><span class="tc">REC ● 00:00:03</span></div>
+
+  <h1>Snap to vanish</h1>
+  <p class="tagline">Turn to dust on camera. The room stays.</p>
+
+  <div class="k">Shot list</div>
+  <div class="panel">
+    <div class="shot"><span class="tcode">00:03</span><div><b>Lean out of frame</b><span>Once per call, so it learns the room behind you.</span></div></div>
+    <div class="shot"><span class="tcode">SNAP</span><div><b>Snap your fingers</b><span>Thumb and middle finger, in view. Either hand.</span></div></div>
+    <div class="shot"><span class="tcode">SNAP</span><div><b>Snap again to return</b><span>The dust flies back and your mic unmutes.</span></div></div>
+  </div>
+
+  <div class="k">Hands-free</div>
+  <div class="panel"><div class="keys"><kbd>Alt</kbd><kbd>Shift</kbd><kbd>S</kbd> or Snap in the extension</div></div>
+
+  <p class="foot">Processed on this computer. No video leaves your device.</p>
+
+  <script src="https://www.gstatic.com/meetjs/addons/1.1.0/meet.addons.js"></script>
+  <script>
+    const CLOUD_PROJECT_NUMBER = '33793685893';
+    (async () => {
+      const light = document.getElementById('light'), text = document.getElementById('statusText');
+      const set = (state, msg) => { light.dataset.state = state; text.textContent = msg; };
+      try {
+        const session = await window.meet.addon.createAddonSession({ cloudProjectNumber: CLOUD_PROJECT_NUMBER });
+        const info = await (await session.createSidePanelClient()).getMeetingInfo();
+        set('ok', 'Live' + (info.meetingCode ? ' · ' + info.meetingCode : ''));
+      } catch (err) {
+        set('bad', /meet_sdk/.test(err.message) ? 'Open from Meet → Activities' : 'No connection');
+      }
+    })();
+  </script>
+</body>
+</html>

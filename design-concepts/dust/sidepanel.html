@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Snap Vanish</title>
+<style>
+  /* Concept C, "Dust": Meet side panel */
+  :root {
+    color-scheme: dark;
+    --bg-1: #1c1724; --bg-2: #0c0a10; --card: rgba(255, 255, 255, 0.045); --card-edge: rgba(255, 255, 255, 0.09); --line: rgba(255, 255, 255, 0.07);
+    --ink: #efe9e1; --muted: #9a92a3; --dim: #615a69; --ember-1: #ffc98a; --ember-2: #f3864a; --ember-3: #d4553a; --ash: #b8b0a6;
+    --ok: #7fd6a4; --bad: #ff7a6b;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 26px 16px 22px; min-height: 100vh; color: var(--ink); position: relative; overflow-x: hidden;
+    font: 14px/1.45 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    background: radial-gradient(120% 50% at 90% -5%, rgba(243, 134, 74, 0.18), transparent 60%),
+                radial-gradient(90% 40% at 0% 100%, rgba(120, 90, 170, 0.2), transparent 60%),
+                linear-gradient(175deg, var(--bg-1), var(--bg-2)) fixed;
+  }
+  /* Static ash specks (no script needed in the panel) */
+  body::before { content: ""; position: fixed; inset: 0; pointer-events: none; opacity: 0.55;
+    background:
+      radial-gradient(1.2px 1.2px at 12% 18%, var(--ash) 98%, transparent), radial-gradient(1px 1px at 78% 12%, var(--ash) 98%, transparent),
+      radial-gradient(1.4px 1.4px at 64% 34%, var(--ember-2) 98%, transparent), radial-gradient(1px 1px at 22% 52%, var(--ash) 98%, transparent),
+      radial-gradient(1.2px 1.2px at 88% 61%, var(--ash) 98%, transparent), radial-gradient(1px 1px at 40% 74%, var(--ember-1) 98%, transparent),
+      radial-gradient(1.3px 1.3px at 8% 86%, var(--ash) 98%, transparent), radial-gradient(1px 1px at 70% 90%, var(--ash) 98%, transparent); }
+
+  h1 { margin: 0; font-size: 34px; line-height: 0.98; letter-spacing: -0.045em; font-weight: 780; }
+  .vanish { position: relative; background: linear-gradient(90deg, var(--ink) 35%, rgba(239, 233, 225, 0.04) 98%); -webkit-background-clip: text; background-clip: text; color: transparent; padding-right: 30px; }
+  .vanish::after { content: ""; position: absolute; right: -8px; top: 4px; width: 46px; height: 30px;
+    background: radial-gradient(1.8px 1.8px at 6px 16px, var(--ash) 98%, transparent), radial-gradient(1.3px 1.3px at 15px 8px, var(--ember-2) 98%, transparent),
+      radial-gradient(1.1px 1.1px at 23px 21px, var(--ash) 98%, transparent), radial-gradient(1.5px 1.5px at 31px 7px, var(--ember-1) 98%, transparent),
+      radial-gradient(1px 1px at 38px 17px, var(--ash) 98%, transparent), radial-gradient(0.9px 0.9px at 44px 10px, var(--ember-2) 98%, transparent); }
+  .lede { margin: 12px 0 0; color: var(--muted); }
+  .status { display: inline-flex; align-items: center; gap: 8px; margin-top: 16px; padding: 7px 13px 7px 11px; border-radius: 999px; font-size: 12.5px; font-weight: 600; background: var(--card); box-shadow: inset 0 0 0 1px var(--card-edge); }
+  .status i { width: 8px; height: 8px; border-radius: 50%; background: var(--ember-2); box-shadow: 0 0 10px var(--ember-2); }
+  .status[data-state="ok"] i { background: var(--ok); box-shadow: 0 0 10px var(--ok); }
+  .status[data-state="bad"] i { background: var(--bad); box-shadow: 0 0 10px var(--bad); }
+
+  .cap { margin: 26px 4px 10px; font-size: 11.5px; font-weight: 650; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); }
+  .card { border-radius: 20px; background: var(--card); border: 1px solid var(--card-edge); }
+  .step { display: flex; gap: 14px; align-items: flex-start; padding: 14px 16px; }
+  .step + .step { border-top: 1px solid var(--line); }
+  .ember { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-size: 12.5px; font-weight: 800; color: #2a1206;
+    background: radial-gradient(120% 140% at 30% 0%, var(--ember-1), var(--ember-2) 60%, var(--ember-3)); box-shadow: 0 0 16px rgba(243, 134, 74, 0.4), inset 0 1px 0 rgba(255,255,255,.5); }
+  .ember.cool { color: var(--ink); background: rgba(255, 255, 255, 0.08); box-shadow: inset 0 0 0 1px var(--card-edge); }
+  .step b { display: block; font-weight: 650; letter-spacing: -0.01em; }
+  .step span { color: var(--muted); font-size: 13px; }
+  .keys { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 14px 16px; color: var(--muted); font-size: 13px; }
+  kbd { font: inherit; font-weight: 700; font-size: 12px; color: var(--ink); padding: 5px 10px; border-radius: 9px; background: rgba(255, 255, 255, 0.07); box-shadow: inset 0 0 0 1px var(--card-edge), 0 2px 0 rgba(0,0,0,.4); }
+  .foot { margin: 20px 6px 0; color: var(--dim); font-size: 12px; text-align: center; }
+</style>
+</head>
+<body>
+  <h1>Snap<br><span class="vanish">Vanish</span></h1>
+  <p class="lede">Snap your fingers and turn to dust. The room stays.</p>
+  <div class="status" id="status" data-state="wait" role="status"><i aria-hidden="true"></i><span id="statusText">Connecting to Meet…</span></div>
+
+  <div class="cap">How to vanish</div>
+  <div class="card">
+    <div class="step"><div class="ember cool" aria-hidden="true">1</div><div><b>Lean out for 3 seconds</b><span>Once per call, so it learns the room behind you.</span></div></div>
+    <div class="step"><div class="ember" aria-hidden="true">2</div><div><b>Snap your fingers</b><span>Thumb and middle finger, where the camera can see them. Either hand.</span></div></div>
+    <div class="step"><div class="ember" aria-hidden="true">3</div><div><b>Snap again to return</b><span>The dust drifts back and your mic unmutes.</span></div></div>
+  </div>
+
+  <div class="cap">Hands-free</div>
+  <div class="card"><div class="keys"><kbd>Alt</kbd><kbd>Shift</kbd><kbd>S</kbd> or Snap in the extension</div></div>
+
+  <p class="foot">Runs on your computer. No video leaves your device.</p>
+
+  <script src="https://www.gstatic.com/meetjs/addons/1.1.0/meet.addons.js"></script>
+  <script>
+    const CLOUD_PROJECT_NUMBER = '33793685893';
+    (async () => {
+      const pill = document.getElementById('status'), text = document.getElementById('statusText');
+      const set = (state, msg) => { pill.dataset.state = state; text.textContent = msg; };
+      try {
+        const session = await window.meet.addon.createAddonSession({ cloudProjectNumber: CLOUD_PROJECT_NUMBER });
+        const info = await (await session.createSidePanelClient()).getMeetingInfo();
+        set('ok', 'Connected' + (info.meetingCode ? ' · ' + info.meetingCode : ''));
+      } catch (err) {
+        set('bad', /meet_sdk/.test(err.message) ? 'Open this from Meet → Activities' : 'Could not connect to Meet');
+      }
+    })();
+  </script>
+</body>
+</html>

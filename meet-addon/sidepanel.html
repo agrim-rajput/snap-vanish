@@ -5,81 +5,110 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Snap Vanish</title>
 <style>
+  /* Concept E, "Vanishing Point": Meet side panel, laid out like a drafting sheet.
+     Visual style inspired by "Vanish · Every line goes somewhere" by Pragya Priyam (Dribbble). */
+  @font-face { font-family: "Encode Sans"; font-weight: 400; src: url(fonts/encode-sans-latin-400-normal.woff2) format("woff2"); }
+  @font-face { font-family: "Encode Sans"; font-weight: 700; src: url(fonts/encode-sans-latin-700-normal.woff2) format("woff2"); }
+  @font-face { font-family: "Overpass Mono"; font-weight: 400; src: url(fonts/overpass-mono-latin-400-normal.woff2) format("woff2"); }
+  @font-face { font-family: "Overpass Mono"; font-weight: 600; src: url(fonts/overpass-mono-latin-600-normal.woff2) format("woff2"); }
   :root {
-    color-scheme: light dark;
-    --bg: #f2f2f7; --card: #fff; --text: #1c1c1e; --muted: #6e6e73; --sep: rgba(60, 60, 67, 0.18);
-    --accent: #5e5ce6; --ok: #34c759; --wait: #ff9f0a; --bad: #ff3b30;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root { --bg: #000; --card: #1c1c1e; --text: #f2f2f7; --muted: #98989d; --sep: rgba(84, 84, 88, 0.6); --accent: #6e6cff; --ok: #30d158; --wait: #ff9f0a; --bad: #ff453a; }
+    --paper: #f1efe8; --graphite: #1f1f1f; --horizon: #1f6fbf; --vellum: #dedad0;
+    --line: rgba(31, 31, 31, 0.18); --faint: rgba(31, 31, 31, 0.07); --muted: #6b6a66; --bad: #c2412d;
+    --sans: "Encode Sans", system-ui, sans-serif; --mono: "Overpass Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
   }
   * { box-sizing: border-box; }
   body {
-    margin: 0; padding: 20px 16px 24px; background: var(--bg); color: var(--text);
-    font: 14px/1.43 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
-    -webkit-font-smoothing: antialiased;
+    margin: 0; padding: 16px 16px 22px; min-height: 100vh; color: var(--graphite); font: 14px/1.45 var(--sans); -webkit-font-smoothing: antialiased;
+    background: linear-gradient(var(--faint) 1px, transparent 1px) 0 0 / 12px 12px, linear-gradient(90deg, var(--faint) 1px, transparent 1px) 0 0 / 12px 12px, var(--paper);
   }
-  .hero { text-align: center; padding: 8px 8px 20px; }
-  .icon { width: 64px; height: 64px; margin: 0 auto 12px; border-radius: 15px; display: grid; place-items: center; font-size: 34px; background: linear-gradient(145deg, #7d7aff, #5e5ce6 55%, #3a38b8); box-shadow: 0 2px 4px rgba(0,0,0,.18), 0 10px 24px rgba(94,92,230,.35), inset 0 1px 0 rgba(255,255,255,.35); }
-  h1 { font-size: 24px; line-height: 1.1; letter-spacing: -0.025em; font-weight: 700; margin: 0 0 4px; }
-  .tagline { color: var(--muted); margin: 0; }
+  .mono { font-family: var(--mono); font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; }
+  .muted { color: var(--muted); }
+  .bar { display: flex; justify-content: space-between; align-items: center; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+  .mark { display: inline-flex; align-items: center; gap: 8px; font: 600 11px/1 var(--mono); letter-spacing: 0.1em; }
+  .mark svg { width: 20px; height: 12px; }
 
-  .pill { display: inline-flex; align-items: center; gap: 7px; margin-top: 14px; padding: 6px 12px 6px 10px; border-radius: 999px; background: var(--card); font-size: 12.5px; font-weight: 500; box-shadow: 0 1px 2px rgba(0,0,0,.06); }
-  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--wait); box-shadow: 0 0 0 3px color-mix(in srgb, var(--wait) 22%, transparent); }
-  .pill[data-state="ok"] .dot { background: var(--ok); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ok) 22%, transparent); }
-  .pill[data-state="bad"] .dot { background: var(--bad); box-shadow: 0 0 0 3px color-mix(in srgb, var(--bad) 22%, transparent); }
+  /* Tunnel: nested frames receding into one point */
+  .tunnel { position: relative; aspect-ratio: 16 / 10; margin: 16px 0 6px; border: 1px solid var(--graphite); background: rgba(255, 255, 255, 0.35); overflow: hidden; }
+  .tunnel svg { width: 100%; height: 100%; display: block; }
+  .tunnel .tag { position: absolute; left: 8px; top: 7px; font: 600 9px/1 var(--mono); letter-spacing: 0.08em; color: var(--muted); }
+  .tunnel .cap { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); background: var(--paper); border: 1px solid var(--graphite); padding: 4px 8px; font: 13px/1 var(--sans); white-space: nowrap; }
 
-  .label { margin: 22px 16px 7px; color: var(--muted); font-size: 12px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.02em; }
-  .group { background: var(--card); border-radius: 12px; overflow: hidden; }
-  .row { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; position: relative; }
-  .row + .row::before { content: ""; position: absolute; top: 0; left: 52px; right: 0; height: 0.5px; background: var(--sep); }
-  .badge { flex: none; width: 26px; height: 26px; border-radius: 7px; display: grid; place-items: center; font-size: 13px; font-weight: 700; color: #fff; background: var(--accent); }
-  .badge.green { background: var(--ok); } .badge.orange { background: var(--wait); } .badge.gray { background: #8e8e93; }
-  .row b { display: block; font-weight: 600; letter-spacing: -0.01em; }
-  .row span { color: var(--muted); font-size: 13px; }
-  kbd { font: inherit; font-weight: 600; font-size: 12px; color: var(--text); padding: 1px 6px; border-radius: 5px; background: var(--bg); box-shadow: inset 0 -1px 0 var(--sep); }
+  .num { display: flex; align-items: flex-end; gap: 12px; margin-top: 18px; }
+  .num .big { font: 400 64px/0.8 var(--sans); letter-spacing: -0.04em; }
+  h1 { margin: 10px 0 0; font-size: 24px; line-height: 1.1; font-weight: 400; letter-spacing: -0.02em; }
+  h1 b { font-weight: 700; }
+  .lede { margin: 8px 0 0; color: #3b3a37; font-size: 13.5px; }
 
-  .foot { margin: 18px 16px 0; color: var(--muted); font-size: 12px; line-height: 1.45; text-align: center; }
+  .status { display: inline-flex; align-items: center; gap: 8px; margin-top: 14px; padding: 6px 10px; border: 1px solid var(--graphite); font: 600 10px/1 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; }
+  .status i { width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid var(--horizon); }
+  .status[data-state="ok"] i { background: var(--horizon); }
+  .status[data-state="bad"] i { border-color: var(--bad); background: var(--bad); }
+
+  .steps { margin-top: 20px; border-top: 1px solid var(--line); }
+  .step { display: grid; grid-template-columns: 30px 1fr; gap: 6px; padding: 12px 0 12px 12px; border-bottom: 1px solid var(--line); border-left: 2px solid transparent; }
+  .step.active { border-left-color: var(--graphite); }
+  .step .n { font: 600 10px/1.6 var(--mono); color: var(--muted); }
+  .step b { font-weight: 700; }
+  .step p { margin: 2px 0 0; color: #4a4945; font-size: 13px; }
+
+  .cells { display: grid; grid-template-columns: 1fr 1fr 1fr; margin-top: 18px; border: 1px solid var(--graphite); }
+  .cell { padding: 8px 10px; }
+  .cell + .cell { border-left: 1px solid var(--graphite); }
+  .cell .k { display: block; font: 600 8.5px/1 var(--mono); letter-spacing: 0.1em; color: var(--muted); }
+  .cell .v { display: block; margin-top: 6px; font: 600 12px/1 var(--mono); }
+  .foot { margin-top: 16px; font: 10px/1.5 var(--mono); letter-spacing: 0.04em; color: var(--muted); text-transform: uppercase; }
 </style>
 </head>
 <body>
-  <section class="hero">
-    <div class="icon" aria-hidden="true">🫰</div>
-    <h1>Snap Vanish</h1>
-    <p class="tagline">Snap your fingers and disappear from the call.</p>
-    <div class="pill" id="pill" data-state="wait" role="status"><span class="dot" aria-hidden="true"></span><span id="status">Connecting to Meet…</span></div>
-  </section>
-
-  <div class="label">How to vanish</div>
-  <div class="group">
-    <div class="row"><div class="badge orange" aria-hidden="true">1</div><div><b>Lean out for 3 seconds</b><span>Step out of the camera once so it can learn the room behind you.</span></div></div>
-    <div class="row"><div class="badge" aria-hidden="true">2</div><div><b>Snap your fingers</b><span>Thumb and middle finger, where the camera can see them. Either hand works.</span></div></div>
-    <div class="row"><div class="badge green" aria-hidden="true">3</div><div><b>Snap again to return</b><span>The dust flies back and your mic unmutes.</span></div></div>
+  <div class="bar">
+    <span class="mark"><svg viewBox="0 0 20 12" aria-hidden="true"><path d="M1 1 L19 6 M1 6 L19 6 M1 11 L19 6" stroke="#1f1f1f" stroke-width="1.3" fill="none"/></svg>SNAP VANISH</span>
+    <span class="status" id="status" data-state="wait" role="status"><i aria-hidden="true"></i><span id="statusText">Connecting</span></span>
   </div>
 
-  <div class="label">Shortcuts</div>
-  <div class="group">
-    <div class="row"><div class="badge gray" aria-hidden="true">⌨</div><div><b>Snap without your hands</b><span>Press <kbd>Alt</kbd> <kbd>Shift</kbd> <kbd>S</kbd>, or click <b style="display:inline">Snap now</b> in the extension.</span></div></div>
+  <div class="tunnel" aria-hidden="true">
+    <span class="tag">FIG. 1 · ONE POINT</span>
+    <svg viewBox="0 0 320 200" preserveAspectRatio="none">
+      <g fill="none" stroke="#1f1f1f">
+        <rect x="10" y="8" width="300" height="184" stroke-width="1"/><rect x="62" y="40" width="196" height="120" stroke-width=".9"/>
+        <rect x="104" y="66" width="112" height="68" stroke-width=".8"/><rect x="134" y="84" width="52" height="32" stroke-width=".7"/>
+        <rect x="150" y="94" width="20" height="12" stroke-width=".6"/>
+        <path d="M10 8 L160 100 M310 8 L160 100 M10 192 L160 100 M310 192 L160 100" stroke-width=".5" opacity=".55"/>
+      </g>
+      <line x1="0" y1="100" x2="320" y2="100" stroke="#1f6fbf" stroke-width="1"/>
+      <circle cx="160" cy="100" r="5" fill="#f1efe8" stroke="#1f6fbf" stroke-width="1.5"/><circle cx="160" cy="100" r="2" fill="#1f6fbf"/>
+    </svg>
+    <span class="cap">Every line goes somewhere</span>
   </div>
 
-  <p class="foot">The effect runs on your computer in the Snap Vanish browser extension. No video leaves your device.</p>
+  <div class="num"><span class="big">3</span><span class="mono muted">Steps / vanish</span></div>
+  <h1>One, two, three. <b>Gone.</b></h1>
+  <p class="lede">Snap your fingers on camera and recede into the room. Snap again to come back.</p>
+
+  <div class="steps">
+    <div class="step"><span class="n">01</span><div><b>Lean out for three seconds.</b><p>Once per call, so it learns the room behind you.</p></div></div>
+    <div class="step active"><span class="n">02</span><div><b>Snap your fingers.</b><p>Thumb and middle finger, where the camera can see them. Either hand.</p></div></div>
+    <div class="step"><span class="n">03</span><div><b>Snap again to return.</b><p>The dust flows back and your mic unmutes.</p></div></div>
+  </div>
+
+  <div class="cells">
+    <div class="cell"><span class="k">SHORTCUT</span><span class="v">ALT+SHIFT+S</span></div>
+    <div class="cell"><span class="k">VIDEO OUT</span><span class="v">NONE</span></div>
+    <div class="cell"><span class="k">RUNS</span><span class="v">LOCAL</span></div>
+  </div>
+  <p class="foot">Processed on this computer. No video leaves your device.</p>
 
   <script src="https://www.gstatic.com/meetjs/addons/1.1.0/meet.addons.js"></script>
   <script>
-    const CLOUD_PROJECT_NUMBER = '33793685893'; // Google Cloud console > project dashboard
+    const CLOUD_PROJECT_NUMBER = '33793685893';
     (async () => {
-      const pill = document.getElementById('pill'), status = document.getElementById('status');
-      const set = (state, text) => { pill.dataset.state = state; status.textContent = text; };
+      const pill = document.getElementById('status'), text = document.getElementById('statusText');
+      const set = (state, msg) => { pill.dataset.state = state; text.textContent = msg; };
       try {
         const session = await window.meet.addon.createAddonSession({ cloudProjectNumber: CLOUD_PROJECT_NUMBER });
-        const sidePanel = await session.createSidePanelClient();
-        const info = await sidePanel.getMeetingInfo();
-        set('ok', 'Connected' + (info.meetingCode ? ' · ' + info.meetingCode : ''));
+        const info = await (await session.createSidePanelClient()).getMeetingInfo();
+        set('ok', 'Live' + (info.meetingCode ? ' · ' + info.meetingCode : ''));
       } catch (err) {
-        // Opened directly in a tab rather than from Meet's Activities panel
-        if (/meet_sdk/.test(err.message)) set('bad', 'Open this from Meet → Activities');
-        else set('bad', 'Could not connect to Meet');
-        console.warn('[Snap Vanish]', err);
+        set('bad', /meet_sdk/.test(err.message) ? 'Open from Activities' : 'No connection');
       }
     })();
   </script>

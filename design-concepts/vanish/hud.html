@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>HUD preview: Vanishing Point</title>
+<style>
+  /* Preview page: a stand-in "call" background with the drafting-sheet lean-out HUD on top.
+     The wireframe room draws itself edge by edge as more of the room is learned. */
+  @font-face { font-family: "Encode Sans"; font-weight: 600; src: url(fonts/encode-sans-latin-600-normal.woff2) format("woff2"); }
+  @font-face { font-family: "Overpass Mono"; font-weight: 600; src: url(fonts/overpass-mono-latin-600-normal.woff2) format("woff2"); }
+  body { margin: 0; height: 100vh; background: radial-gradient(60% 70% at 45% 40%, #6b5a4a, #2b2420 70%, #15110f); }
+  .hud { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); display: grid; grid-template-columns: 64px 1fr auto; align-items: center; gap: 12px;
+    width: min(420px, calc(100vw - 32px)); padding: 10px; color: #1f1f1f; background: #f1efe8; border: 1px solid #1f1f1f; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.4); }
+  .room { width: 64px; height: 44px; border: 1px solid #1f1f1f; background: #fff8; }
+  .room svg { width: 100%; height: 100%; display: block; }
+  .room .e { stroke: #1f1f1f; stroke-width: 1; fill: none; }
+  .room .e.todo { stroke-dasharray: 2 2; opacity: 0.3; }
+  .k { font: 600 9px/1 "Overpass Mono", ui-monospace, Consolas, monospace; letter-spacing: 0.1em; text-transform: uppercase; color: #6b6a66; }
+  .t { margin-top: 4px; font: 600 13px/1.25 "Encode Sans", system-ui, sans-serif; }
+  .bar { position: relative; height: 1px; margin-top: 7px; background: #1f1f1f; }
+  .bar i { position: absolute; left: 0; top: -0.5px; height: 2px; width: 42%; background: #1f6fbf; }
+  .bar b { position: absolute; left: 42%; top: -4.5px; width: 9px; height: 9px; margin-left: -4.5px; border-radius: 50%; background: #f1efe8; box-shadow: 0 0 0 1.5px #1f6fbf; }
+  .x { width: 28px; height: 28px; border: 1px solid #1f1f1f; background: #f1efe8; font: 600 11px/1 "Overpass Mono", monospace; cursor: pointer; }
+</style>
+</head>
+<body>
+  <div class="hud" role="status">
+    <div class="room" aria-hidden="true">
+      <!-- one-point room: back wall + 4 edges to the corners; learned edges solid, the rest dashed -->
+      <svg viewBox="0 0 64 44">
+        <rect class="e" x="22" y="14" width="20" height="14"/>
+        <path class="e" d="M0 0 L22 14"/><path class="e" d="M64 0 L42 14"/>
+        <path class="e todo" d="M64 44 L42 28"/><path class="e todo" d="M0 44 L22 28"/>
+      </svg>
+    </div>
+    <div>
+      <div class="k">Sheet 01 / Room · 42%</div>
+      <div class="t">Lean out of the camera for 3 seconds</div>
+      <div class="bar" aria-hidden="true"><i></i><b></b></div>
+    </div>
+    <button class="x" aria-label="Dismiss">✕</button>
+  </div>
+</body>
+</html>

@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Snap Vanish</title>
+<style>
+  /* Concept C, "Dust": the UI looks like the effect. Dusk-violet dark, drifting ash, ember glow,
+     a title that crumbles into specks, and a Snap button that bursts into dust. */
+  :root {
+    color-scheme: dark;
+    --bg-1: #1c1724; --bg-2: #0c0a10; --card: rgba(255, 255, 255, 0.045); --card-edge: rgba(255, 255, 255, 0.09); --line: rgba(255, 255, 255, 0.07);
+    --ink: #efe9e1; --muted: #9a92a3; --dim: #615a69;
+    --ember-1: #ffc98a; --ember-2: #f3864a; --ember-3: #d4553a; --ash: #b8b0a6;
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--bg-2); }
+  body {
+    width: 340px; margin: 0; padding: 20px 16px 16px; position: relative; color: var(--ink); overflow: hidden;
+    font: 13px/1.4 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    background: radial-gradient(120% 75% at 85% -10%, rgba(243, 134, 74, 0.16), transparent 60%),
+                radial-gradient(90% 60% at 0% 100%, rgba(120, 90, 170, 0.18), transparent 60%),
+                linear-gradient(170deg, var(--bg-1), var(--bg-2));
+  }
+  #ash, #burst { position: absolute; inset: 0; pointer-events: none; z-index: 0; }
+  #burst { z-index: 2; } /* the snap burst flies over the content */
+  main { position: relative; z-index: 1; }
+
+  /* Title: "Vanish" fades and crumbles into specks at its trailing edge */
+  h1 { margin: 0; font-size: 30px; line-height: 1; letter-spacing: -0.04em; font-weight: 750; }
+  .vanish { position: relative; background: linear-gradient(90deg, var(--ink) 35%, rgba(239, 233, 225, 0.05) 98%); -webkit-background-clip: text; background-clip: text; color: transparent; padding-right: 26px; }
+  .vanish::after {
+    content: ""; position: absolute; right: -6px; top: 4px; width: 40px; height: 26px; opacity: 0.9;
+    background:
+      radial-gradient(1.6px 1.6px at 6px 14px, var(--ash) 98%, transparent), radial-gradient(1.2px 1.2px at 14px 8px, var(--ember-2) 98%, transparent),
+      radial-gradient(1px 1px at 20px 18px, var(--ash) 98%, transparent), radial-gradient(1.4px 1.4px at 27px 6px, var(--ember-1) 98%, transparent),
+      radial-gradient(1px 1px at 33px 15px, var(--ash) 98%, transparent), radial-gradient(0.8px 0.8px at 38px 9px, var(--ember-2) 98%, transparent);
+  }
+  .status { display: inline-flex; align-items: center; gap: 7px; margin-top: 10px; color: var(--muted); font-size: 12px; }
+  .status i { width: 7px; height: 7px; border-radius: 50%; background: var(--ember-2); box-shadow: 0 0 10px var(--ember-2); }
+  body.off .status i { background: var(--dim); box-shadow: none; }
+
+  /* Snap: an ember that glows hotter when pressed */
+  .snap {
+    position: relative; display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; height: 56px; margin-top: 18px;
+    border: 0; border-radius: 18px; cursor: pointer; overflow: hidden; color: #2a1206; font: inherit; font-size: 16px; font-weight: 750; letter-spacing: -0.01em;
+    background: radial-gradient(120% 140% at 30% 0%, var(--ember-1), var(--ember-2) 55%, var(--ember-3));
+    box-shadow: 0 14px 32px rgba(243, 134, 74, 0.35), 0 0 0 1px rgba(255, 210, 160, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.55), inset 0 -6px 14px rgba(160, 50, 20, 0.35);
+    transition: transform 120ms ease-out, box-shadow 160ms ease-out;
+  }
+  .snap::before { content: ""; position: absolute; inset: 0; background: radial-gradient(60% 120% at 50% 120%, rgba(255, 240, 210, 0.45), transparent 60%); opacity: 0; transition: opacity 160ms ease-out; }
+  .snap:active { transform: scale(0.975); box-shadow: 0 6px 40px rgba(255, 160, 90, 0.6), 0 0 0 1px rgba(255, 220, 170, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.5); }
+  .snap:active::before { opacity: 1; }
+  .snap:focus-visible { outline: 2px solid var(--ember-1); outline-offset: 3px; }
+  .snap small { font-size: 11px; font-weight: 650; opacity: 0.65; }
+  #msg { min-height: 16px; margin: 8px 4px 0; font-size: 12px; color: var(--ember-1); }
+
+  .card { margin-top: 10px; border-radius: 20px; background: var(--card); border: 1px solid var(--card-edge); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+  .row { padding: 13px 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .row + .row { border-top: 1px solid var(--line); }
+  .row.stack { flex-direction: column; align-items: stretch; gap: 10px; }
+  .top { display: flex; justify-content: space-between; align-items: baseline; }
+  .name { font-weight: 600; letter-spacing: -0.005em; }
+  .val { color: var(--ember-1); font-variant-numeric: tabular-nums; font-size: 12px; font-weight: 600; }
+
+  /* Toggle: dark capsule, ember when on */
+  .toggle { position: relative; width: 50px; height: 30px; flex: none; }
+  .toggle input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; z-index: 1; }
+  .toggle .track { position: absolute; inset: 0; border-radius: 999px; background: rgba(255, 255, 255, 0.1); box-shadow: inset 0 0 0 1px var(--card-edge); transition: background 250ms ease, box-shadow 250ms ease; pointer-events: none; }
+  .toggle .knob { position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #d9d2c8; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45); transition: transform 300ms cubic-bezier(.3, 1.3, .5, 1), background 250ms ease; pointer-events: none; }
+  .toggle input:checked ~ .track { background: linear-gradient(90deg, var(--ember-3), var(--ember-2)); box-shadow: 0 0 14px rgba(243, 134, 74, 0.45); }
+  .toggle input:checked ~ .knob { transform: translateX(20px); background: #fff4e6; }
+  .toggle input:focus-visible ~ .track { outline: 2px solid var(--ember-1); outline-offset: 2px; }
+
+  /* Slider: thin line, ember fill, glowing ember bead */
+  input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 22px; margin: 0; background: transparent; cursor: pointer; }
+  input[type=range]::-webkit-slider-runnable-track { height: 3px; border-radius: 2px; background: linear-gradient(90deg, var(--ember-3), var(--ember-1)) 0 / var(--fill, 50%) 100% no-repeat, rgba(255, 255, 255, 0.12); }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; margin-top: -7.5px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #fff7ec, var(--ember-1) 60%, var(--ember-2)); box-shadow: 0 0 0 4px rgba(243, 134, 74, 0.18), 0 0 14px rgba(255, 180, 110, 0.7); transition: transform 120ms ease-out; }
+  input[type=range]:active::-webkit-slider-thumb { transform: scale(1.15); }
+  input[type=range]:focus-visible::-webkit-slider-thumb { outline: 2px solid #fff; outline-offset: 2px; }
+  .ends { display: flex; justify-content: space-between; font-size: 10.5px; color: var(--dim); margin-top: -4px; }
+
+  /* Dust drift: four wind chips */
+  .winds { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .winds label { position: relative; display: grid; place-items: center; height: 38px; border-radius: 12px; cursor: pointer; font-size: 16px; color: var(--muted);
+    background: rgba(255, 255, 255, 0.04); box-shadow: inset 0 0 0 1px var(--card-edge); transition: background 180ms ease, color 180ms ease, box-shadow 180ms ease; }
+  .winds label:active { transform: scale(0.95); }
+  .winds input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+  .winds label:has(input:checked) { color: #2a1206; background: radial-gradient(120% 140% at 30% 0%, var(--ember-1), var(--ember-2)); box-shadow: 0 6px 16px rgba(243, 134, 74, 0.35); }
+  .winds label:has(input:focus-visible) { outline: 2px solid var(--ember-1); outline-offset: 2px; }
+
+  footer { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 14px 4px 0; color: var(--muted); font-size: 11.5px; }
+  kbd { font: inherit; font-weight: 650; font-size: 11px; color: var(--ink); padding: 3px 8px; border-radius: 8px; background: rgba(255, 255, 255, 0.07); box-shadow: inset 0 0 0 1px var(--card-edge); }
+
+  .settings, .snap { transition: opacity 220ms ease, filter 220ms ease; }
+  body.off .settings, body.off .snap { opacity: 0.35; pointer-events: none; filter: saturate(0.2); }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+  <canvas id="ash" aria-hidden="true"></canvas>
+  <canvas id="burst" aria-hidden="true"></canvas>
+  <main>
+    <h1>Snap <span class="vanish">Vanish</span></h1>
+    <div class="status" role="status"><i aria-hidden="true"></i><span id="state">Ready to vanish</span></div>
+
+    <button id="snap" class="snap">Snap <small>turn to dust</small></button>
+    <div id="msg" role="status"></div>
+
+    <div class="card">
+      <div class="row">
+        <label class="name" for="enabled">Enabled</label>
+        <span class="toggle"><input type="checkbox" id="enabled" role="switch"><span class="track"></span><span class="knob"></span></span>
+      </div>
+    </div>
+
+    <div class="card settings">
+      <div class="row stack">
+        <div class="top"><label class="name" for="sensitivity">Snap sensitivity</label><output id="sensitivityOut" class="val"></output></div>
+        <input type="range" id="sensitivity" min="1" max="10" step="1">
+        <div class="ends"><span>Strict</span><span>Easy</span></div>
+      </div>
+      <div class="row stack">
+        <div class="top"><label class="name" for="duration">Dust time</label><span class="val"><output id="durationOut"></output> s</span></div>
+        <input type="range" id="duration" min="1" max="6" step="0.5">
+      </div>
+      <div class="row stack">
+        <div class="top"><span class="name" id="dirLabel">Dust drifts</span><span class="val" id="dirOut">right</span></div>
+        <div class="winds" role="radiogroup" aria-labelledby="dirLabel">
+          <label title="Left"><input type="radio" name="direction" value="left" aria-label="Left">←</label>
+          <label title="Up"><input type="radio" name="direction" value="up" aria-label="Up">↑</label>
+          <label title="Down"><input type="radio" name="direction" value="down" aria-label="Down">↓</label>
+          <label title="Right"><input type="radio" name="direction" value="right" aria-label="Right">→</label>
+        </div>
+      </div>
+    </div>
+
+    <footer><span>Shortcut <kbd id="key" title="Change it at chrome://extensions/shortcuts">Alt+Shift+S</kbd></span><span>Lean out 3 s first</span></footer>
+  </main>
+  <script src="preview-stub.js"></script>
+  <script src="../../extension/popup.js"></script>
+  <script src="dust.js"></script>
+</body>
+</html>

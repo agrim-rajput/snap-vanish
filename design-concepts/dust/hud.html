@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>HUD preview: Dust</title>
+<style>
+  /* Preview page: a stand-in "call" background with the Dust-style lean-out HUD on top. */
+  body { margin: 0; height: 100vh; background: radial-gradient(60% 70% at 45% 40%, #6b5a4a, #2b2420 70%, #15110f); }
+  .hud { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); display: flex; align-items: center; gap: 12px;
+    width: min(400px, calc(100vw - 32px)); padding: 11px 11px 11px 13px; border-radius: 20px; color: #efe9e1;
+    background: linear-gradient(170deg, rgba(34, 28, 42, 0.82), rgba(14, 12, 18, 0.86)); backdrop-filter: blur(18px) saturate(140%);
+    border: 1px solid rgba(255, 255, 255, 0.1); box-shadow: 0 18px 44px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(243, 134, 74, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    font: 13px/1.38 -apple-system, "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; }
+  .ring { flex: none; width: 40px; height: 40px; filter: drop-shadow(0 0 6px rgba(243, 134, 74, 0.55)); }
+  .ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+  .ring circle { fill: none; stroke-width: 3.5; }
+  .ring .t { stroke: rgba(255, 255, 255, 0.1); }
+  .ring .v { stroke: url(#ember); stroke-linecap: round; }
+  .t1 { font-weight: 650; letter-spacing: -0.01em; }
+  .t2 { color: #9a92a3; font-size: 12px; }
+  .t2 b { color: #ffc98a; font-weight: 650; }
+  .x { margin-left: auto; flex: none; width: 28px; height: 28px; border-radius: 50%; border: 0; background: rgba(255,255,255,.08); color: #9a92a3; cursor: pointer; box-shadow: inset 0 0 0 1px rgba(255,255,255,.1); }
+</style>
+</head>
+<body>
+  <div class="hud" role="status">
+    <div class="ring"><svg viewBox="0 0 40 40"><defs><linearGradient id="ember" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffc98a"/><stop offset="1" stop-color="#d4553a"/></linearGradient></defs><circle class="t" cx="20" cy="20" r="17"/><circle class="v" cx="20" cy="20" r="17" stroke-dasharray="106.8" stroke-dashoffset="61.9"/></svg></div>
+    <div><div class="t1">Lean out of the camera for 3 seconds</div><div class="t2">Learning the room behind you · <b>42%</b></div></div>
+    <button class="x" aria-label="Dismiss">✕</button>
+  </div>
+</body>
+</html>

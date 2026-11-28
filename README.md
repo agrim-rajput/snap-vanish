@@ -81,7 +81,7 @@ Full design and model comparison: [docs/RESEARCH.md](docs/RESEARCH.md).
 ## Live demo
 
 Once GitHub Pages is on for this repo, the webcam preview runs at
-`https://<agrim-rajput.github.io/snap-vanish/demo/`. It shows exactly what a meeting would receive.
+`https://agrim-rajput.github.io/snap-vanish/demo/`. It shows exactly what a meeting would receive.
 
 `demo/gl-test.html` is a synthetic-room self-test of the compositor.
 
